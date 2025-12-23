@@ -1,0 +1,31 @@
+# .gitlab-ci.yml
+# Minimal CI pipeline for Co-Affiliation Analysis (CAA)
+# Purpose: verify reproducibility, CLI integrity, and dependency-aware execution
+
+image: python:3.12-slim
+
+stages:
+  - install
+  - test
+
+# Run pipelines only on merge requests and main branch
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_ID
+    - if: $CI_COMMIT_BRANCH == "main"
+
+variables:
+  POETRY_VIRTUALENVS_CREATE: "false"
+  POETRY_NO_INTERACTION: "1"
+  PYTHONUNBUFFERED: "1"
+
+before_script:
+  - python --version
+  - pip install --upgrade pip
+  - pip install poetry
+
+install:
+  stage: install
+  script:
+    - poetry install
+    - python -c "import maa; print('MAA import OK')"
