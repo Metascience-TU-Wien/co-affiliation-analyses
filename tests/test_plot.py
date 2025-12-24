@@ -2,14 +2,14 @@
 
 import pandas as pd
 
-from maa.constants.constants import (
+from caa.constants.constants import (
     MWPR_COLUMN,
     ORGANISATION_TYPE_COLUMN,
     PREFERRED_AFFILIATION_NAME_COLUMN,
 )
-from maa.impact.utils import compute_mwpr_for_affiliation_class
-from maa.network.utils import retain_affiliation_links_with_min_year_gap
-from maa.plot.plot import ImpactPlot
+from caa.impact.utils import compute_mwpr_for_affiliation_class
+from caa.network.utils import retain_affiliation_links_with_min_year_gap
+from caa.plot.plot import ImpactPlot
 
 _NUMBER_OF_GROUPS = 10
 

@@ -1,0 +1,34 @@
+image: python:3.12-slim
+
+stages:
+  - test
+
+workflow:
+  rules:
+    - when: always
+
+variables:
+  PYTHONUNBUFFERED: "1"
+  POETRY_VIRTUALENVS_CREATE: "true"
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+  POETRY_NO_INTERACTION: "1"
+
+cache:
+  key: "poetry-${CI_COMMIT_REF_SLUG}"
+  paths:
+    - .cache/pypoetry
+    - .cache/pip
+
+before_script:
+  - python --version
+  - pip install --upgrade pip
+  - pip install poetry
+
+# -----------------------------
+# Runtime tests
+# -----------------------------
+tests:
+  stage: test
+  script:
+    - poetry install
+    - poetry run pytest tests/ -v

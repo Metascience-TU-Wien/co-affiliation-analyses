@@ -7,22 +7,22 @@ import geopandas as gpd
 import pandas as pd
 import pytest
 
-from maa.constants.constants import (
+from caa.constants.constants import (
     AFFILIATION_EDGE_COUNT_COLUMN,
     ARTICLE_AUTHOR_ID_COLUMN,
     ARTICLE_COUNT_COLUMN,
     FROM_NODE_COLUMN,
 )
-from maa.network.network import (
+from caa.network.network import (
     AffiliationNetworkProcessor,
     apply_parent_affiliation_id_and_idx,
 )
-from maa.network.utils import (
+from caa.network.utils import (
     create_affiliation_links,
     create_graph_from_links,
     retain_affiliation_links_with_min_year_gap,
 )
-from maa.utils.utils import get_affiliation_id_map, get_articles_per_author
+from caa.utils.utils import get_affiliation_id_map, get_articles_per_author
 
 
 def test_get_articles_per_author(article_df: pd.DataFrame) -> None:
