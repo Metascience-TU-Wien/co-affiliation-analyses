@@ -1,29 +1,24 @@
-# .gitlab-ci.yml
-# CI pipeline for Co-Affiliation Analysis (CAA)
-# Purpose: verify reproducibility, CLI integrity, and run tests
-
 image: python:3.12-slim
 
 stages:
-  - install
   - test
 
-# Workflow rules: run on MRs, main branch, or manually on any branch
 workflow:
   rules:
     - if: $CI_MERGE_REQUEST_ID
     - if: $CI_COMMIT_BRANCH == "main"
-    - when: always   # allows manual trigger on any branch
+    - when: always
 
 variables:
-  POETRY_VIRTUALENVS_CREATE: "true"   # Poetry manages isolated virtualenv
+  POETRY_VIRTUALENVS_CREATE: "true"
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
   POETRY_NO_INTERACTION: "1"
   PYTHONUNBUFFERED: "1"
 
-# Cache Poetry virtualenv and pip packages to speed up pipeline
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
+    - .venv
     - .cache/pypoetry
     - .cache/pip
 
@@ -32,13 +27,9 @@ before_script:
   - pip install --upgrade pip
   - pip install poetry
 
-install:
-  stage: install
-  script:
-    - poetry install
-    - poetry run python -c "import maa; print('MAA import OK')"
-
 test:
   stage: test
   script:
-    - poetry run pytest test/ -v
+    - poetry install
+    - poetry run python -c "import maa; print('MAA import OK')"
+    - poetry run pytest tests/ -v
