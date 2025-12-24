@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from maa.constants.constants import (
+from caa.constants.constants import (
     AFFILIATION_ID_FROM_COLUMN,
     AFFILIATION_ID_TO_COLUMN,
     DURATION_S_COLUMN,
@@ -16,11 +16,11 @@ from maa.constants.constants import (
     ORGANISATION_TYPE_COLUMN,
     TO_NODE_COLUMN,
 )
-from maa.network.utils import create_graph_from_links
-from maa.utils.utils import filter_organization_types
-from maa.znib.configuration import ZINBConfig
-from maa.znib.utils import enrich_edges_with_org_info, get_znib_edges
-from maa.znib.znib import ZNIB
+from caa.network.utils import create_graph_from_links
+from caa.utils.utils import filter_organization_types
+from caa.znib.configuration import ZINBConfig
+from caa.znib.utils import enrich_edges_with_org_info, get_znib_edges
+from caa.znib.znib import ZNIB
 
 
 @pytest.mark.parametrize(

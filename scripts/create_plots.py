@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 
-from maa.cli.utils import add_standard_cli_arguments, parse_and_configure
-from maa.plot.plot import create_plots_from_config
+from caa.cli.utils import add_standard_cli_arguments, parse_and_configure
+from caa.plot.plot import create_plots_from_config
 
 
 def main() -> None:

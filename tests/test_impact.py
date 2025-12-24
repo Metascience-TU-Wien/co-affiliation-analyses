@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from maa.constants.constants import (
+from caa.constants.constants import (
     AFFILIATION_CLASS_COLUMN,
     ARTICLE_AUTHOR_ID_COLUMN,
     EID_COLUMN,
@@ -17,14 +17,14 @@ from maa.constants.constants import (
     PREFERRED_AFFILIATION_NAME_COLUMN,
     TO_AFFILIATION_INDEX_COLUMN,
 )
-from maa.impact.impact import Impact
-from maa.impact.utils import (
+from caa.impact.impact import Impact
+from caa.impact.utils import (
     AffiliationType,
     get_mean_weighted_percentile_ranks,
     merge_impact_measures_to_nodes,
 )
-from maa.network.network import AffiliationNetworkProcessor
-from maa.utils.utils import get_link_nodes
+from caa.network.network import AffiliationNetworkProcessor
+from caa.utils.utils import get_link_nodes
 
 _COUNTRY_COLUMN = "country"
 _MAX_AFFILIATION_IDX_COLUMN = "max_affiliation_idx"
