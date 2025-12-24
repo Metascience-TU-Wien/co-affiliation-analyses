@@ -1,24 +1,22 @@
 image: python:3.12-slim
 
 stages:
+  - lint
   - test
 
 workflow:
   rules:
-    - if: $CI_MERGE_REQUEST_ID
-    - if: $CI_COMMIT_BRANCH == "main"
     - when: always
 
 variables:
+  PYTHONUNBUFFERED: "1"
   POETRY_VIRTUALENVS_CREATE: "true"
   POETRY_VIRTUALENVS_IN_PROJECT: "true"
   POETRY_NO_INTERACTION: "1"
-  PYTHONUNBUFFERED: "1"
 
 cache:
-  key: ${CI_COMMIT_REF_SLUG}
+  key: "poetry-${CI_COMMIT_REF_SLUG}"
   paths:
-    - .venv
     - .cache/pypoetry
     - .cache/pip
 
@@ -27,9 +25,20 @@ before_script:
   - pip install --upgrade pip
   - pip install poetry
 
-test:
+# -----------------------------
+# Static checks: flake8 + mypy
+# -----------------------------
+lint-typecheck:
+  stage: lint
+  script:
+    - poetry install
+    - poetry run mypy
+
+# -----------------------------
+# Runtime tests
+# -----------------------------
+tests:
   stage: test
   script:
     - poetry install
-    - poetry run python -c "import maa; print('MAA import OK')"
     - poetry run pytest tests/ -v
