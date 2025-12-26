@@ -13,7 +13,7 @@ import pandas as pd
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from caa.config.constants import PROJECT_ROOT
-from caa.config.utils import download_zenodo_record
+from caa.config.zenodo import download_zenodo_record
 from caa.dataframe.models.affiliation import read_affiliations
 from caa.dataframe.models.article import read_articles
 from caa.dataframe.models.route import read_routes
