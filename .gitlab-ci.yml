@@ -18,17 +18,16 @@ cache:
   paths:
     - .cache/pypoetry
     - .cache/pip
+    - .venv
 
 before_script:
   - python --version
   - pip install --upgrade pip
   - pip install poetry
 
-# -----------------------------
-# Runtime tests
-# -----------------------------
 tests:
   stage: test
   script:
-    - poetry install
+    - poetry install                # runtime dependencies
+    - poetry run pip install -e ".[dev]"  # project + dev dependencies
     - poetry run pytest tests/ -v
