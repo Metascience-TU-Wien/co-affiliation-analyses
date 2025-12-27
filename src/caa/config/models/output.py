@@ -11,6 +11,11 @@ import nx2vos
 import pandas as pd
 import structlog
 
+import unicodedata
+from typing import Any, MutableMapping
+
+import networkx as nx
+
 from caa.constants.constants import (
     AFFILIATION_LINKS_PREFIX,
     BAR_PLOT_FILENAME,
@@ -35,6 +40,7 @@ from caa.constants.constants import (
     VOS_NETWORK_PREFIX,
 )
 from caa.network.container import AffiliationGraph
+from caa.network.patch import write_vos_map_utf8
 from caa.plot.grid import PlotGrid
 from caa.znib.model import ZINBModel
 
@@ -147,7 +153,7 @@ class NetworkResult:
 
         # write all outputs
         self.link_gdf.to_file(links_path)
-        nx2vos.write_vos_map(
+        write_vos_map_utf8(
             G=self.graph.graph, fname=map_path, cluster_attr=ORGANISATION_TYPE_COLUMN
         )
         nx2vos.write_vos_network(G=self.graph.graph, fname=network_path)
@@ -272,3 +278,7 @@ def write_outputs(
             raise
 
     _logger.info("write.success", output=str(output_path))
+
+
+
+
