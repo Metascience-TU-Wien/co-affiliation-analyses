@@ -80,4 +80,5 @@ AFFILIATION_NAME_ALIASES = {
     "Tiroler Krebsforschungsinstitut": "TKFI",
     "International Institute for Applied Systems Analysis, Laxenburg": "IIASA",
     "Wiener Gesundheitsverbund Klinik Landstraße": "Klinik Landstraße",
+    "Austrian Workers' Compensation Board (AUVA)": "AUVA",
 }
