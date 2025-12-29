@@ -1,4 +1,4 @@
-[v0.9.1] – 2025‑12‑29
+[v0.9.2] – 2025‑12‑29
 ### Changed
 
 - Update Zenodo data record IDs to new Versions
