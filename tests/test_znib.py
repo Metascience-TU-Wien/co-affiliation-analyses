@@ -16,11 +16,11 @@ from caa.constants.constants import (
     ORGANISATION_TYPE_COLUMN,
     TO_NODE_COLUMN,
 )
+from caa.model.configuration import ZINBConfig
+from caa.model.gravity import Gravity
+from caa.model.utils import enrich_edges_with_org_info, get_znib_edges
 from caa.network.utils import create_graph_from_links
 from caa.utils.utils import filter_organization_types
-from caa.znib.configuration import ZINBConfig
-from caa.znib.utils import enrich_edges_with_org_info, get_znib_edges
-from caa.znib.znib import ZNIB
 
 
 @pytest.mark.parametrize(
@@ -123,7 +123,7 @@ def test_enrich_edges_with_org_info(link_df: pd.DataFrame, route_df: pd.DataFram
 def test_znib_pipline(
     article_df: pd.DataFrame, affiliation_gdf: gpd.GeoDataFrame, route_df: pd.DataFrame
 ) -> None:
-    znib = ZNIB(article_df=article_df, affiliation_gdf=affiliation_gdf)
+    znib = Gravity(article_df=article_df, affiliation_gdf=affiliation_gdf)
 
     model_data = znib.enrich_edges_with_org_info(route_df=route_df)
 

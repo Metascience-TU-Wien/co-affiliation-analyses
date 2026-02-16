@@ -7,7 +7,7 @@ import structlog
 
 from caa.config.constants import CONFIGURATION_PATH
 from caa.config.utils import LogLevel, configure_logging
-from caa.znib.znib import create_znib_gravity_models_from_config
+from caa.model.gravity import create_znib_gravity_models_from_config
 
 _logger = structlog.getLogger(__name__)
 

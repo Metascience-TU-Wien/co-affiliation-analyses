@@ -39,6 +39,7 @@ class LoadedGravityInputs(LoadedNetworkInputs):
 
     routes: pd.DataFrame
     fit_models: bool
+    model_type: str
 
 
 @dataclass(frozen=True)
@@ -152,6 +153,7 @@ class GravityConfig(NetworkConfig):
         ..., description="CSV with travel time information for gravity modelling"
     )
     fit_models: bool = Field(..., description="Whether to fit the gravity models.")
+    model_type: str = Field(..., description="Type of count model to use: 'zinb' or 'nb'.")
 
     def load_inputs(self, download_if_missing: bool = False) -> "LoadedGravityInputs":
         # Load the inherited inputs first
@@ -170,6 +172,7 @@ class GravityConfig(NetworkConfig):
             affiliations=base.affiliations,
             routes=routes,
             fit_models=self.fit_models,
+            model_type=self.model_type,
         )
 
 

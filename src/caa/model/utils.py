@@ -11,6 +11,8 @@ import pandas as pd
 import statsmodels.api as sm
 import structlog
 from statsmodels.discrete.count_model import ZeroInflatedNegativeBinomialResultsWrapper
+from statsmodels.discrete.discrete_model import NegativeBinomialResultsWrapper
+from statsmodels.regression.linear_model import RegressionResultsWrapper
 
 from caa.constants.constants import (
     AFFILIATION_EDGE_COUNT_COLUMN,
@@ -407,7 +409,13 @@ def _add_significance_codes(result_df: pd.DataFrame) -> pd.DataFrame:
     return result_df
 
 
-def model_results_to_df(znib_result: ZeroInflatedNegativeBinomialResultsWrapper) -> pd.DataFrame:
+def model_results_to_df(
+    znib_result: Union[
+        ZeroInflatedNegativeBinomialResultsWrapper,
+        RegressionResultsWrapper,
+        NegativeBinomialResultsWrapper,
+    ],
+) -> pd.DataFrame:
     """
     Converts model results to pandas DataFrame.
     :param znib_result: The ZINB model results
@@ -416,24 +424,27 @@ def model_results_to_df(znib_result: ZeroInflatedNegativeBinomialResultsWrapper)
     summary_df = znib_result.summary2().tables[1].round(4)
     summary_df = summary_df.rename(columns=_SUMMARY_RENAME_MAP)
 
-    heading_line1 = _make_heading_row(name=_HEADING_BINOMIAL)
-    heading_line2 = _make_heading_row(name=_HEADING_LOGIT)
+    if isinstance(znib_result, ZeroInflatedNegativeBinomialResultsWrapper):
+        heading_line1 = _make_heading_row(name=_HEADING_BINOMIAL)
+        heading_line2 = _make_heading_row(name=_HEADING_LOGIT)
 
-    log_df = summary_df[_COLUMNS].head(3)
-    binom_df = summary_df[_COLUMNS].iloc[3:-1]
+        log_df = summary_df[_COLUMNS].head(3)
+        binom_df = summary_df[_COLUMNS].iloc[3:-1]
 
-    for col in [_COEFFICIENT_COLUMN, _STD_ERROR_COLUMN]:
-        log_df[col] = log_df[col].apply(lambda x: f"{x:.2f}")
-        binom_df[col] = binom_df[col].apply(lambda x: f"{x:.2f}")
+        for col in [_COEFFICIENT_COLUMN, _STD_ERROR_COLUMN]:
+            log_df[col] = log_df[col].apply(lambda x: f"{x:.2f}")
+            binom_df[col] = binom_df[col].apply(lambda x: f"{x:.2f}")
 
-    result_df = pd.concat(
-        [
-            heading_line1[_COLUMNS],
-            binom_df[_COLUMNS],
-            heading_line2[_COLUMNS],
-            log_df[_COLUMNS],
-        ]
-    )
+        result_df = pd.concat(
+            [
+                heading_line1[_COLUMNS],
+                binom_df[_COLUMNS],
+                heading_line2[_COLUMNS],
+                log_df[_COLUMNS],
+            ]
+        )
+    else:
+        result_df = summary_df[_COLUMNS].copy()
 
     result_df = _add_significance_codes(result_df=result_df)
 

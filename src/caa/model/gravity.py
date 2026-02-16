@@ -19,21 +19,22 @@ from caa.config.models.output import (
 )
 from caa.constants.constants import NETWORK_COUNTRY, ORG_TYPE_FILTER_LIST
 from caa.dataframe.models.route import get_empty_routes_df
-from caa.network.network import AffiliationNetworkProcessor
-from caa.utils.wrappers import get_execution_time
-from caa.znib.configuration import (
+from caa.model.base import CountModel
+from caa.model.configuration import (
     ZINBConfig,
     config_inter_proximity,
     config_intra_proximity,
 )
-from caa.znib.model import ZINBModel
-from caa.znib.utils import enrich_edges_with_org_info
+from caa.model.factory import ModelFactory
+from caa.model.utils import enrich_edges_with_org_info
+from caa.network.network import AffiliationNetworkProcessor
+from caa.utils.wrappers import get_execution_time
 
 _logger = structlog.getLogger(__name__)
 
 
 @dataclass
-class ZNIB(AffiliationNetworkProcessor):
+class Gravity(AffiliationNetworkProcessor):
     """
     A processor for preparing input data for, and performing modelling with, the
     **Zero-Inflated Negative Binomial (ZNIB)** model to estimate the degree of proximity and
@@ -126,8 +127,8 @@ class ZNIB(AffiliationNetworkProcessor):
 
     @get_execution_time
     def fit_znib(
-        self, config: ZINBConfig, enriched_edge_df: Optional[pd.DataFrame] = None
-    ) -> ZINBModel:
+        self, config: ZINBConfig, model_type: str, enriched_edge_df: Optional[pd.DataFrame] = None
+    ) -> CountModel:
         """
         Fits a Zero-Inflated Negative Binomial (ZINB) model on the enriched edge data.
 
@@ -139,6 +140,8 @@ class ZNIB(AffiliationNetworkProcessor):
             ZINB configuration object specifying the dependent variable, predictor variables,
             zero-inflation specification, and other model parameters to be used in fitting
             the model.
+        :param model_type:
+            The model type of the count model
         :param enriched_edge_df:
             The enriched edge dataframe.
         :return:
@@ -148,9 +151,10 @@ class ZNIB(AffiliationNetworkProcessor):
         if enriched_edge_df is not None:
             self.enriched_edges = enriched_edge_df
 
-        znib_model = ZINBModel(df=self.enriched_edges, config=config)
-        znib_model.fit()
-        return znib_model
+        model = ModelFactory.create(model_type=model_type, df=self.enriched_edges, config=config)
+
+        model.fit()
+        return model
 
 
 def get_gravity_model_for_year_gaps(
@@ -183,7 +187,7 @@ def get_gravity_model_for_year_gaps(
                 • link_gdf: the GeoDataFrame of computed affiliation links
     """
 
-    znib = ZNIB(
+    znib = Gravity(
         article_df=article_df, affiliation_gdf=affiliation_gdf, country_filter=NETWORK_COUNTRY
     )
 
@@ -203,13 +207,17 @@ def get_gravity_model_for_year_gaps(
             _logger.info(
                 "fit intra organisational znib gravity model", gap=yg.gap, suffix=yg.suffix
             )
-            znib_intra_model = znib.fit_znib(config=config_intra_proximity)
+            znib_intra_model = znib.fit_znib(
+                config=config_intra_proximity, model_type=gravity_cfg.model_type
+            )
             _logger.info(znib_intra_model.summary)
 
             _logger.info(
                 "fit inter organisational znib gravity model", gap=yg.gap, suffix=yg.suffix
             )
-            znib_inter_model = znib.fit_znib(config=config_inter_proximity)
+            znib_inter_model = znib.fit_znib(
+                config=config_inter_proximity, model_type=gravity_cfg.model_type
+            )
             _logger.info(znib_inter_model.summary)
 
         gravity_results[yg.suffix] = ZNIBGravityResult(

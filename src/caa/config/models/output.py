@@ -11,11 +11,6 @@ import nx2vos
 import pandas as pd
 import structlog
 
-import unicodedata
-from typing import Any, MutableMapping
-
-import networkx as nx
-
 from caa.constants.constants import (
     AFFILIATION_LINKS_PREFIX,
     BAR_PLOT_FILENAME,
@@ -39,10 +34,10 @@ from caa.constants.constants import (
     VOS_MAP_PREFIX,
     VOS_NETWORK_PREFIX,
 )
+from caa.model.base import CountModel
 from caa.network.container import AffiliationGraph
 from caa.network.patch import write_vos_map_utf8
 from caa.plot.grid import PlotGrid
-from caa.znib.model import ZINBModel
 
 _logger = structlog.getLogger(__name__)
 
@@ -179,7 +174,7 @@ class CoAffiliationNetworks:
         )
 
 
-def _write_model(model: Optional[ZINBModel], path: Path) -> None:
+def _write_model(model: Optional[CountModel], path: Path) -> None:
     if model is None:
         return
     df = getattr(model, "result_df", None)
@@ -192,8 +187,8 @@ class ZNIBGravityResult(NetworkResult):
     """Result of a gravity model run (extends a base network)."""
 
     znib_data: pd.DataFrame
-    znib_intra_model: Optional[ZINBModel] = None
-    znib_inter_model: Optional[ZINBModel] = None
+    znib_intra_model: Optional[CountModel] = None
+    znib_inter_model: Optional[CountModel] = None
 
     def write(self, output_paths: "OutputPaths") -> None:
         """Write base network outputs + gravity-specific outputs."""
@@ -278,7 +273,3 @@ def write_outputs(
             raise
 
     _logger.info("write.success", output=str(output_path))
-
-
-
-
