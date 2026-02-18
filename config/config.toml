@@ -8,6 +8,7 @@ download_if_missing = true # downloads missing files
 [gravity]
 routes_file_path = "data/valhalla/enriched_edges_2013-01-01_2022-12-31.parquet"
 fit_models = true
+model_type = 'zinb'
 
 [impact]
 impact_file_path = "data/impact/impact_2013-01-01_2022-12-31.csv"

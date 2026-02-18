@@ -1,22 +1,26 @@
+# Copyright © 2025 Christoph Schlager, TU Wien
+
 import csv
 import pathlib
-import nx2vos
+from typing import Any, Optional, Union
+
 import networkx as nx
+import nx2vos
 
 
 def write_vos_map_utf8(
     G: nx.Graph,
-    fname: str | pathlib.Path,
+    fname: Union[str, pathlib.Path],
     *,
-    sublabel_attr=None,
-    description_attr=None,
-    url_attr=None,
-    x_attr=None,
-    y_attr=None,
-    cluster_attr=None,
-    weight_attrs=None,
-    score_attrs=None,
-):
+    sublabel_attr: Optional[str] = None,
+    description_attr: Optional[str] = None,
+    url_attr: Optional[str] = None,
+    x_attr: Optional[str] = None,
+    y_attr: Optional[str] = None,
+    cluster_attr: Optional[str] = None,
+    weight_attrs: Optional[Any] = None,
+    score_attrs: Optional[Any] = None,
+) -> None:
     """
     Monkey patch for nx2vos.write_vos_map to enforce UTF-8 output.
 
@@ -86,6 +90,6 @@ def write_vos_map_utf8(
             writer.writerow([i, n] + [G.nodes[n][attr] for attr in attrs])
 
 
-def apply():
+def apply() -> None:
     """Apply monkey patch."""
     nx2vos.write_vos_map = write_vos_map_utf8

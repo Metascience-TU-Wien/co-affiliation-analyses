@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 
 from caa.cli.utils import add_standard_cli_arguments, parse_and_configure
-from caa.znib.znib import create_znib_gravity_models_from_config
+from caa.model.gravity import create_znib_gravity_models_from_config
 
 
 def main() -> None:

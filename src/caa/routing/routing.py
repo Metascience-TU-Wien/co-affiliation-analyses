@@ -18,10 +18,10 @@ from caa.constants.constants import (
     NETWORK_COUNTRY,
 )
 from caa.dataframe.models.route import RouteSchema
+from caa.model.utils import get_znib_edges
 from caa.network.network import AffiliationNetworkProcessor
 from caa.utils.geo_tools import add_geometry_to_edge_df, add_routes_to_edges
 from caa.utils.wrappers import parallelize_dataframe
-from caa.znib.utils import get_znib_edges
 
 logger = logging.getLogger(__name__)
 
