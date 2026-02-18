@@ -146,4 +146,4 @@ def test_znib_pipline(
         max_iterations=1000,
         alpha_reg=3.0,
     )
-    znib.fit_znib(config=test_config, enriched_edge_df=model_data)
+    znib.fit_znib(config=test_config, model_type="zinb", enriched_edge_df=model_data)
