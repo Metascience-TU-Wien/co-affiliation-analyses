@@ -10,7 +10,7 @@ AFFILIATION_NAME_ALIASES = {
     "Research Center Pharmaceutical Engineering GmbH": "RCPE",
     "Veterinärmedizinische Universität Wien": "Vetmeduni",
     "Ludwig Boltzmann Gesellschaft Wien": "LBG",
-    "Universität für Bodenkultur Wien": "BOKU Wien",
+    "Universität für Bodenkultur Wien": "BOKU",
     "Medizinische Universität Wien": "MedUni Wien",
     "Christian Doppler Forschungsgesellschaft Wien": "CDG",
     "Christian Doppler Forschungsgesellschaft Leoben": "CDG",
