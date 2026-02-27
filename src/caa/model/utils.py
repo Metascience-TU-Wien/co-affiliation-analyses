@@ -180,7 +180,7 @@ def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
             to_col: aff_id,
             f"{org_col}_to": org_col,
             f"{article_count_col}_to": article_count_col,
-            "n_pubs_to": "n_pubs",
+            f"{NUMBER_PUBLICATIONS_COLUMN}_to": NUMBER_PUBLICATIONS_COLUMN,
         }
     )
     affiliation_map = pd.concat([edges_from, edges_to], ignore_index=True).drop_duplicates(
