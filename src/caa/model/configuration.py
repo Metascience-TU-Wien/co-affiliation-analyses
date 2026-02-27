@@ -82,6 +82,7 @@ config_intra_proximity = ZINBConfig(
     inflation_var="ln_prod_article_count",
     max_iterations=1000,
     alpha_reg=3.0,
+    # scale_vars=["ln_prod_article_count", "ln_duration"],
 )
 
 config_inter_proximity = ZINBConfig(
@@ -114,5 +115,5 @@ config_inter_proximity = ZINBConfig(
     inflation_var="ln_prod_article_count",
     max_iterations=1000,
     alpha_reg=3.0,
-    scale_vars=["ln_prod_article_count", "ln_duration"],
+    # scale_vars=["ln_prod_article_count", "ln_duration"],
 )

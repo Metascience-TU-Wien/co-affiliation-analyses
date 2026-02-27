@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from itertools import combinations
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple, Union
 
 import geopandas as gpd
 import networkx as nx
@@ -21,9 +21,11 @@ from caa.constants.constants import (
     ARTICLE_AUTHOR_ID_COLUMN,
     ARTICLE_COUNT_COLUMN,
     COVER_DATE_COLUMN,
+    EID_COLUMN,
     FROM_AFFILIATION_INDEX_COLUMN,
     FROM_NODE_COLUMN,
     GEOMETRY_COLUMN,
+    NUMBER_PUBLICATIONS_COLUMN,
     ORG_TYPE_COLORS,
     ORGANISATION_TYPE_COLUMN,
     PREFERRED_AFFILIATION_NAME_COLUMN,
@@ -212,6 +214,12 @@ def create_affiliation_links(
     :return: A GeoDataFrame containing links between affiliations, with a line geometry for each
              link.
     """
+
+    affiliation_gdf = merge_affiliation_publication_counts(
+        affiliation_gdf=affiliation_gdf,
+        article_author_df=article_author_df,
+        unique_per_doi=True,
+    )
 
     multi_affiliation_df = _filter_multi_affiliation(article_author_df=article_author_df)
     link_df = _create_link_df(article_author_df=multi_affiliation_df)
@@ -453,3 +461,116 @@ def filter_links_by_affiliation_ids(
 
     cols = [FROM_NODE_COLUMN, TO_NODE_COLUMN]
     return link_df[link_df[cols].isin(affiliation_ids).any(axis=1)]
+
+
+def count_affiliation_publications(
+    df: pd.DataFrame,
+    *,
+    aff_col: str = ARTICLE_AFFILIATION_ID_COLUMN,
+    unique_article_id_col: str = EID_COLUMN,
+    unique_per_doi: bool = True,
+    dropna: bool = True,
+) -> pd.DataFrame:
+    """
+    Count publications per affiliation (afid) from an author-level dataframe.
+
+    :param df: Author-level dataframe. Must contain columns [doi_col, aff_col].
+    Each row represents an author on a DOI.
+               ``aff_col`` can be:
+                 - an iterable (list/tuple/set) of ints/strings, e.g. [1, 2, 3]
+                 - a string representation of a list, e.g. "[1, 2, 3]"
+    :param aff_col: Column name containing affiliation IDs per author.
+    :param unique_article_id_col: DOI (or publication id) column name.
+    :param unique_per_doi: If True, use "unique counting" (binary per DOI): an afid counts at most
+                            once per DOI.
+                           If False, use "full counting": count every author–afid occurrence
+                           (duplicates allowed within a DOI).
+    :param dropna: If True, ignore rows with missing DOI or affiliations.
+    :return: DataFrame with columns [afid, n_pubs], sorted by n_pubs descending then afid.
+    """
+
+    def _parse_afids(x: Any) -> List[Any]:
+        if x is None or (isinstance(x, float) and pd.isna(x)):
+            return []
+        if isinstance(x, (list, tuple, set)):
+            return list(x)
+        if isinstance(x, str):
+            s = x.strip()
+            if not s:
+                return []
+            # Safe-ish parse for simple list literals like "[1, 2, 3]"
+            try:
+                import ast
+
+                val = ast.literal_eval(s)
+                if isinstance(val, (list, tuple, set)):
+                    return list(val)
+                # allow singletons like "1"
+                return [val]
+            except Exception:
+                # fallback: try to split on commas inside brackets
+                s2 = s.strip("[]").strip()
+                if not s2:
+                    return []
+                return [p.strip() for p in s2.split(",") if p.strip()]
+        # singleton number, etc.
+        return [x]
+
+    work = df[[unique_article_id_col, aff_col]].copy()
+    if dropna:
+        work = work.dropna(subset=[unique_article_id_col])
+
+    # explode to (doi, afid) pairs
+    work[aff_col] = work[aff_col].apply(_parse_afids)
+    pairs = work.explode(aff_col, ignore_index=True).rename(
+        columns={aff_col: AFFILIATION_ID_COLUMN}
+    )
+    if dropna:
+        pairs = pairs.dropna(subset=[AFFILIATION_ID_COLUMN])
+
+    # normalize types a bit (optional)
+    # pairs["afid"] = pairs["afid"].astype(str)
+
+    if unique_per_doi:
+        # count each (doi, afid) at most once
+        pairs = pairs.drop_duplicates(subset=[unique_article_id_col, AFFILIATION_ID_COLUMN])
+
+    counts = (
+        pairs[AFFILIATION_ID_COLUMN]
+        .value_counts(dropna=False)
+        .rename_axis(AFFILIATION_ID_COLUMN)
+        .reset_index(name=NUMBER_PUBLICATIONS_COLUMN)
+    )
+    counts = counts.sort_values(
+        [NUMBER_PUBLICATIONS_COLUMN, AFFILIATION_ID_COLUMN], ascending=[False, True]
+    ).reset_index(drop=True)
+    return counts
+
+
+def merge_affiliation_publication_counts(
+    affiliation_gdf: pd.DataFrame,
+    article_author_df: pd.DataFrame,
+    unique_per_doi: bool = True,
+    unique_article_id_col: str = EID_COLUMN,
+) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
+    """
+    Compute affiliation publication counts and merge them into an affiliation dataframe.
+
+    :param affiliation_gdf: DataFrame containing affiliation-level data.
+    :param article_author_df: Author-level DataFrame used to compute publication counts.
+    :param unique_article_id_col: DOI (or publication id) column name.
+    :param unique_per_doi: If True, counts each affiliation at most once per DOI.
+    :return: Affiliation DataFrame with merged publication counts (n_pubs).
+    """
+    cc = count_affiliation_publications(
+        df=article_author_df,
+        aff_col=ARTICLE_AFFILIATION_ID_COLUMN,
+        unique_per_doi=unique_per_doi,
+        unique_article_id_col=unique_article_id_col,
+    )
+
+    return affiliation_gdf.merge(
+        right=cc,
+        on=AFFILIATION_ID_COLUMN,
+        how="left",
+    )

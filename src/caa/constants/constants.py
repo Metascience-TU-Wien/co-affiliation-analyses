@@ -12,6 +12,7 @@ WGS84_EPSG = 4326
 ISO3_COUNTRY_CODE_COLUMN = "iso3_code"
 PREFERRED_AFFILIATION_NAME_COLUMN = "preferred_name"
 ORGANISATION_TYPE_COLUMN = "org_type"
+NUMBER_PUBLICATIONS_COLUMN = "n_pub"
 
 
 # article column names
