@@ -22,6 +22,7 @@ from caa.constants.constants import (
     FROM_NODE_COLUMN,
     LN_DURATION_COLUMN,
     LN_PROD_ARTICLE_COUNT_COLUMN,
+    NUMBER_PUBLICATIONS_COLUMN,
     ORGANISATION_TYPE_COLUMN,
     TO_NODE_COLUMN,
     TRAVEL_TIME_SEC_COLUMN,
@@ -169,12 +170,17 @@ def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     )
 
     # build affiliation -> organisation_type mapping (from both sides)
-    edges_from = edge_gdf[[from_col, org_col, article_count_col]].rename(columns={from_col: aff_id})
-    edges_to = edge_gdf[[to_col, f"{org_col}_to", f"{article_count_col}_to"]].rename(
+    edges_from = edge_gdf[
+        [from_col, org_col, article_count_col, NUMBER_PUBLICATIONS_COLUMN]
+    ].rename(columns={from_col: aff_id})
+    edges_to = edge_gdf[
+        [to_col, f"{org_col}_to", f"{article_count_col}_to", f"{NUMBER_PUBLICATIONS_COLUMN}_to"]
+    ].rename(
         columns={
             to_col: aff_id,
             f"{org_col}_to": org_col,
             f"{article_count_col}_to": article_count_col,
+            "n_pubs_to": "n_pubs",
         }
     )
     affiliation_map = pd.concat([edges_from, edges_to], ignore_index=True).drop_duplicates(
@@ -270,12 +276,12 @@ def enrich_edges_with_org_info(
     znib_edges = _merge_routes_to_edges(edge_df=znib_edges, route_df=route_df)
 
     _apply_proximity_dummy(edge_df=znib_edges)
-    _add_gravity_model_variables(edge_df=znib_edges)
+    add_gravity_model_variables(edge_df=znib_edges)
 
     return znib_edges
 
 
-def _add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
+def add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
     """
     Adds gravity model–related variables to the given edge DataFrame.
 
@@ -297,12 +303,14 @@ def _add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
     count_col = AFFILIATION_EDGE_COUNT_COLUMN
     duration_col = TRAVEL_TIME_SEC_COLUMN
     ln_article_col = LN_PROD_ARTICLE_COUNT_COLUMN
-    article_count_col = ARTICLE_COUNT_COLUMN
+    article_count_col = NUMBER_PUBLICATIONS_COLUMN
     ln_dur_col = LN_DURATION_COLUMN
 
     edge_df.loc[edge_df[count_col].isnull(), count_col] = 0
     edge_df[count_col] = edge_df[count_col].astype(np.int64)
-    edge_df[ln_article_col] = np.log(edge_df[article_count_col] * edge_df[article_count_col])
+    edge_df[ln_article_col] = np.log(
+        edge_df[article_count_col] * edge_df[f"{article_count_col}_to"]
+    )
     edge_df[ln_dur_col] = np.log(edge_df[duration_col] + 1)
 
 
@@ -350,7 +358,8 @@ class ZNIBInput:
         start_alpha = np.array([dispersion], dtype=float)
 
         # --- Concatenate full start vector ---
-        self._start_parameters = np.concatenate([start_count, start_infl, start_alpha])
+        # self._start_parameters = np.concatenate([start_count, start_infl, start_alpha])
+        self._start_parameters = np.concatenate([start_infl, start_count, start_alpha])
 
 
 def prepare_znib_input(
