@@ -218,7 +218,7 @@ def create_affiliation_links(
     affiliation_gdf = merge_affiliation_publication_counts(
         affiliation_gdf=affiliation_gdf,
         article_author_df=article_author_df,
-        unique_per_doi=True,
+        unique_per_article_id=True,
     )
 
     multi_affiliation_df = _filter_multi_affiliation(article_author_df=article_author_df)
@@ -468,7 +468,7 @@ def count_affiliation_publications(
     *,
     aff_col: str = ARTICLE_AFFILIATION_ID_COLUMN,
     unique_article_id_col: str = EID_COLUMN,
-    unique_per_doi: bool = True,
+    unique_per_article_id: bool = True,
     dropna: bool = True,
 ) -> pd.DataFrame:
     """
@@ -481,10 +481,10 @@ def count_affiliation_publications(
                  - a string representation of a list, e.g. "[1, 2, 3]"
     :param aff_col: Column name containing affiliation IDs per author.
     :param unique_article_id_col: DOI (or publication id) column name.
-    :param unique_per_doi: If True, use "unique counting" (binary per DOI): an afid counts at most
-                            once per DOI.
-                           If False, use "full counting": count every author–afid occurrence
-                           (duplicates allowed within a DOI).
+    :param unique_per_article_id: If True, use "unique counting" (binary per DOI): an afid counts
+                            at most once per DOI.
+                            If False, use "full counting": count every author–afid occurrence
+                            (duplicates allowed within a DOI).
     :param dropna: If True, ignore rows with missing DOI or affiliations.
     :return: DataFrame with columns [afid, n_pubs], sorted by n_pubs descending then afid.
     """
@@ -531,7 +531,7 @@ def count_affiliation_publications(
     # normalize types a bit (optional)
     # pairs["afid"] = pairs["afid"].astype(str)
 
-    if unique_per_doi:
+    if unique_per_article_id:
         # count each (doi, afid) at most once
         pairs = pairs.drop_duplicates(subset=[unique_article_id_col, AFFILIATION_ID_COLUMN])
 
@@ -550,7 +550,7 @@ def count_affiliation_publications(
 def merge_affiliation_publication_counts(
     affiliation_gdf: pd.DataFrame,
     article_author_df: pd.DataFrame,
-    unique_per_doi: bool = True,
+    unique_per_article_id: bool = True,
     unique_article_id_col: str = EID_COLUMN,
 ) -> Union[pd.DataFrame, gpd.GeoDataFrame]:
     """
@@ -559,18 +559,18 @@ def merge_affiliation_publication_counts(
     :param affiliation_gdf: DataFrame containing affiliation-level data.
     :param article_author_df: Author-level DataFrame used to compute publication counts.
     :param unique_article_id_col: DOI (or publication id) column name.
-    :param unique_per_doi: If True, counts each affiliation at most once per DOI.
+    :param unique_per_article_id: If True, counts each affiliation at most once per DOI.
     :return: Affiliation DataFrame with merged publication counts (n_pubs).
     """
-    cc = count_affiliation_publications(
+    pub_counts_by_affiliation = count_affiliation_publications(
         df=article_author_df,
         aff_col=ARTICLE_AFFILIATION_ID_COLUMN,
-        unique_per_doi=unique_per_doi,
+        unique_per_article_id=unique_per_article_id,
         unique_article_id_col=unique_article_id_col,
     )
 
     return affiliation_gdf.merge(
-        right=cc,
+        right=pub_counts_by_affiliation,
         on=AFFILIATION_ID_COLUMN,
         how="left",
     )
