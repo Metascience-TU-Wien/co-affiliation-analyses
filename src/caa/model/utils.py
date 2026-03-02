@@ -10,7 +10,10 @@ import numpy.typing as npt
 import pandas as pd
 import statsmodels.api as sm
 import structlog
-from statsmodels.discrete.count_model import ZeroInflatedNegativeBinomialResultsWrapper
+from statsmodels.discrete.count_model import (
+    ZeroInflatedNegativeBinomialP,
+    ZeroInflatedNegativeBinomialResultsWrapper,
+)
 from statsmodels.discrete.discrete_model import NegativeBinomialResultsWrapper
 from statsmodels.regression.linear_model import RegressionResultsWrapper
 
@@ -18,7 +21,9 @@ from caa.constants.constants import (
     AFFILIATION_EDGE_COUNT_COLUMN,
     AFFILIATION_ID_COLUMN,
     ARTICLE_COUNT_COLUMN,
+    DEFAULT_DISPERSION_POWER,
     DEFAULT_REGULARIZATION_STRENGTH,
+    DEFAULT_ZERO_INFLATION_MODEL,
     FROM_NODE_COLUMN,
     LN_DURATION_COLUMN,
     LN_PROD_ARTICLE_COUNT_COLUMN,
@@ -44,6 +49,7 @@ _HEADING_LOGIT = "Logit Model"
 _N_OBS_COLUMN = "No. Observations"
 _AIC_COLUMN = "AIC"
 _BIC_COLUMN = "BIC"
+_ALPHA_COLUMN = "alpha"
 _COLUMNS = [_COEFFICIENT_COLUMN, _STD_ERROR_COLUMN, _P_VALUE_COLUMN]
 
 
@@ -325,6 +331,8 @@ class ZNIBInput:
     predictors: pd.DataFrame
     inflation: pd.DataFrame
     alpha: float = DEFAULT_REGULARIZATION_STRENGTH
+    zero_inflation_model: str = DEFAULT_ZERO_INFLATION_MODEL
+    dispersion_power: int = DEFAULT_DISPERSION_POWER
     _start_parameters: npt.NDArray = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -337,29 +345,70 @@ class ZNIBInput:
         return self._start_parameters
 
     def _compute_start_params(self) -> None:
-        """Compute start parameters for ZINB: [count_coefs..., infl_coefs..., alpha_dispersion]."""
+        """
+        Compute start parameters for ZINB and align them to the exact order
+        expected by statsmodels via model.exog_names.
+        Expected structure is typically:
+          [inflate_<infl cols>..., <count cols>..., alpha or lnalpha]
+        """
         y = self.dependent.ravel()
-        X_count = self.predictors.copy()
-        X_infl = self.inflation.copy()
+        X_count = self.predictors
+        X_infl = self.inflation
 
-        # --- Inflation start: regularized logit ---
+        # --- 1) Inflation start: regularized Logit ---
         inflation_target = (y == 0).astype(int)
-        logit = sm.Logit(inflation_target, X_infl)
-        logit_res = logit.fit_regularized(alpha=self.alpha, disp=False)
-        start_infl = np.asarray(logit_res.params, dtype=float)
+        logit_res = sm.Logit(inflation_target, X_infl).fit_regularized(
+            alpha=self.alpha,
+            disp=False,
+        )
+        infl_map = dict(zip(X_infl.columns, np.asarray(logit_res.params, dtype=float)))
 
-        # --- Count start: NB GLM ---
-        nb_model = sm.GLM(y, X_count, family=sm.families.NegativeBinomial(alpha=1.0))
-        nb_res = nb_model.fit()
-        start_count = np.asarray(nb_res.params, dtype=float)
+        # --- 2) Count start: NB GLM ---
+        nb_res = sm.GLM(y, X_count, family=sm.families.NegativeBinomial(alpha=1.0)).fit()
+        count_map = dict(zip(X_count.columns, np.asarray(nb_res.params, dtype=float)))
 
-        # --- Dispersion: use GLM scale as starting guess ---
-        dispersion = np.clip(float(nb_res.scale), 1e-6, 100.0)
-        start_alpha = np.array([dispersion], dtype=float)
+        # --- 3) Dispersion start: moment-based NB2-ish heuristic ---
+        mean_y = float(np.mean(y))
+        var_y = float(np.var(y))
+        alpha0 = float(np.clip((var_y - mean_y) / (mean_y**2 + 1e-12), 1e-2, 10.0))
 
-        # --- Concatenate full start vector ---
-        # self._start_parameters = np.concatenate([start_count, start_infl, start_alpha])
-        self._start_parameters = np.concatenate([start_infl, start_count, start_alpha])
+        # --- 4) Build temp ZINB model to get the *exact* param order ---
+        model = ZeroInflatedNegativeBinomialP(
+            endog=y,
+            exog=X_count,
+            exog_infl=X_infl,
+            inflation=self.zero_inflation_model,
+            p=self.dispersion_power,
+        )
+
+        start_vec = pd.Series(index=model.exog_names, dtype=float)
+
+        for name in start_vec.index:
+            # Dispersion
+            if name == "alpha":
+                start_vec[name] = alpha0
+                continue
+            if name == "lnalpha":
+                start_vec[name] = float(np.log(alpha0))
+                continue
+
+            # Inflation params: "inflate_<col>"
+            if name.startswith("inflate_"):
+                clean = name[len("inflate_") :]  # noqa: E203
+                if clean in infl_map:
+                    start_vec[name] = infl_map[clean]
+                continue
+
+            # Count params: match X_count columns directly (incl. "const")
+            if name in count_map:
+                start_vec[name] = count_map[name]
+                continue
+
+        if start_vec.isna().any():
+            missing = start_vec.index[start_vec.isna()].tolist()
+            raise ValueError(f"Could not initialize parameters: {missing}")
+
+        self._start_parameters = start_vec.to_numpy(dtype=float)
 
 
 def prepare_znib_input(
@@ -461,6 +510,34 @@ def model_results_to_df(
     result_df.loc[_N_OBS_COLUMN, first_col] = znib_result.nobs
     result_df.loc[_AIC_COLUMN, first_col] = round(znib_result.aic, 2)
     result_df.loc[_BIC_COLUMN, first_col] = round(znib_result.bic, 2)
+    result_df.loc[_ALPHA_COLUMN, first_col] = round(extract_alpha(znib_result=znib_result), 2)
 
     result_df = result_df.round(2)
     return result_df
+
+
+def extract_alpha(
+    znib_result: Union[
+        ZeroInflatedNegativeBinomialResultsWrapper,
+        RegressionResultsWrapper,
+        NegativeBinomialResultsWrapper,
+    ],
+) -> float:
+    """
+    Extract NB dispersion alpha from a statsmodels
+    ZeroInflatedNegativeBinomialResultsWrapper.
+
+    Returns alpha on the natural scale.
+    """
+    params = znib_result.params  # usually a pandas Series
+
+    # Most common: alpha is stored directly
+    if hasattr(params, "index") and "alpha" in params.index:
+        return float(params["alpha"])
+
+    # Sometimes it’s stored as lnalpha
+    if hasattr(params, "index") and "lnalpha" in params.index:
+        return float(np.exp(params["lnalpha"]))
+
+    # Fallback if params isn't indexed (rare): try last element (least safe)
+    raise KeyError("Could not find 'alpha' or 'lnalpha' in znib_result.params")
