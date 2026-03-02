@@ -55,6 +55,8 @@ class ZINBModel(CountModel):
             predictors=predictors,
             inflation=inflation,
             alpha=self.config.alpha_reg,
+            zero_inflation_model=self.config.zero_inflation_model,
+            dispersion_power=self.config.dispersion_power,
         )
 
     def fit(self) -> ZeroInflatedNegativeBinomialResultsWrapper:
