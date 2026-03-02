@@ -267,7 +267,7 @@ def test_merge_affiliation_publication_counts_cases(
         affiliation_gdf=affiliation_df,
         article_author_df=author_article_df,
         unique_article_id_col=EID_COLUMN,
-        unique_per_doi=unique_per_doi,
+        unique_per_article_id=unique_per_doi,
     )
 
     assert len(result) == len(affiliation_df)
