@@ -357,10 +357,14 @@ class ZNIBInput:
 
         # --- 1) Inflation start: regularized Logit ---
         inflation_target = (y == 0).astype(int)
-        logit_res = sm.Logit(inflation_target, X_infl).fit_regularized(
-            alpha=self.alpha,
-            disp=False,
-        )
+
+        if self.alpha and self.alpha > 0:
+            logit_res = sm.Logit(inflation_target, X_infl).fit_regularized(
+                alpha=self.alpha, disp=False
+            )
+        else:
+            logit_res = sm.Logit(inflation_target, X_infl).fit(disp=False)
+
         infl_map = dict(zip(X_infl.columns, np.asarray(logit_res.params, dtype=float)))
 
         # --- 2) Count start: NB GLM ---
@@ -540,4 +544,5 @@ def extract_alpha(
         return float(np.exp(params["lnalpha"]))
 
     # Fallback if params isn't indexed (rare): try last element (least safe)
-    raise KeyError("Could not find 'alpha' or 'lnalpha' in znib_result.params")
+    _logger.warning("Could not find 'alpha' or 'lnalpha' in znib_result.params")
+    return np.nan

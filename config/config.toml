@@ -1,14 +1,14 @@
 [network]
 article_file_path = "data/scopus/articles_2013-01-01_2022-12-31.parquet"
-affiliation_file_path = "data/scopus/affiliations_2013-01-01_2022-12-31.gpkg"
-output_path = "data/output"
+affiliation_file_path = "data/scopus/affiliations_2013-01-01_2022-12-31_npo_comp.gpkg"
+output_path = "data/output_npo_comp_pr"
 year_gap_stable_links = 2
 download_if_missing = true # downloads missing files
 
 [gravity]
 routes_file_path = "data/valhalla/enriched_edges_2013-01-01_2022-12-31.parquet"
 fit_models = true
-model_type = 'zinb'
+model_type = 'pr'
 
 [impact]
 impact_file_path = "data/impact/impact_2013-01-01_2022-12-31.csv"
