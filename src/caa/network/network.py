@@ -35,6 +35,7 @@ from caa.constants.constants import (
 from caa.dataframe.models.affiliation import AffiliationSchema
 from caa.dataframe.models.article import ArticleSchema
 from caa.impact.impact import Impact
+from caa.network.constants import NETWORK_NAME_ALIASES
 from caa.network.container import AffiliationGraph
 from caa.network.utils import (
     create_affiliation_links,
@@ -43,7 +44,6 @@ from caa.network.utils import (
     get_vos_cluster_numbers,
     retain_affiliation_links_with_min_year_gap,
 )
-from caa.plot.constants import AFFILIATION_NAME_ALIASES
 from caa.utils.utils import (
     filter_organization_types,
     get_affiliation_id_map,
@@ -406,7 +406,7 @@ class AffiliationNetworkProcessor:
 
         node_df[PREFERRED_AFFILIATION_NAME_COLUMN] = node_df[
             PREFERRED_AFFILIATION_NAME_COLUMN
-        ].apply(lambda x: AFFILIATION_NAME_ALIASES.get(x, x))
+        ].apply(lambda x: NETWORK_NAME_ALIASES.get(x, x))
 
         if self._edge_graph is not None:
             name_map = (
