@@ -1,6 +1,12 @@
 # Copyright © 2025 Christoph Schlager, TU Wien
 
 karl_landsteiner_name = "Karl Landsteiner Privatuniversität für Gesundheitswissenschaften Krems"
+austrian_welfare_state_name_linz = (
+    "The Austrian Center for Labor Economics and the Analysis" " of the Welfare State Linz"
+)
+austrian_welfare_state_name_salzburg = (
+    "The Austrian Center for Labor Economics and the Analysis" " of the Welfare State Salzburg"
+)
 AFFILIATION_NAME_ALIASES = {
     "CEST Kompetenzzentrum fuer Elektrochemische Oberflaechentechnologie GmbH Linz": "CEST Linz",
     "Technische Universität Wien": "TU Wien",
@@ -83,4 +89,16 @@ AFFILIATION_NAME_ALIASES = {
     "International Institute for Applied Systems Analysis, Laxenburg": "IIASA",
     "Wiener Gesundheitsverbund Klinik Landstraße": "Klinik Landstraße",
     "Austrian Workers' Compensation Board (AUVA)": "AUVA",
+    "Konrad Lorenz Institut Wien": "KLI",
+    "KKonrad Lorenz Institut Grünau im Alamtal": "KLI",
+    "Konrad Lorenz Institut Klosterneuburg": "KLI",
+    "Research Studios Austria Wien": "Research Studios",
+    "Research Studios Austria Salzburg": "Research Studios",
+    austrian_welfare_state_name_linz: "ACLEW",
+    austrian_welfare_state_name_salzburg: "ACLEW",
+    "Zentralanstalt für Meterologie und Geodynamik (ZAMG) Graz": "ZAMG",
+    "Zentralanstalt für Meterologie und Geodynamik (ZAMG) Innsbruck": "ZAMG",
+    "Zentralanstalt für Meterologie und Geodynamik (ZAMG) Klagenfurt": "ZAMG",
+    "Zentralanstalt für Meterologie und Geodynamik (ZAMG) Salzburg": "ZAMG",
+    "Zentralanstalt für Meterologie und Geodynamik (ZAMG) Wien": "ZAMG",
 }
