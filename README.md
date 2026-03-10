@@ -12,7 +12,7 @@ CAA provides a **reproducible, configuration-driven, dependency-aware analysis p
 
 * Construction of co-affiliation networks induced by simultaneous multi-affiliation
 * Multiple network variants (full-range, stable)
-* Estimation of Zero-Inflated Negative Binomial (ZNIB) gravity models
+* Estimation of Zero-Inflated Negative Binomial (ZINB) gravity models
 * Separate modelling of intra- and inter-institutional co-affiliation intensity
 * Enrichment of institutional pairs with travel distance and travel-time metrics
 * Identification of top-performing research organisations using mwPR
@@ -69,7 +69,7 @@ For example:
 
   1. Create all required co-affiliation networks
   2. Generate gravity model input datasets
-  3. Fit the specified ZNIB gravity models
+  3. Fit the specified ZINB gravity models
 
 The same principle applies to later stages such as plotting or routing enrichment:
 **each script ensures that all required inputs exist before continuing**.
@@ -119,7 +119,7 @@ For example:
 
   1. Build the co-affiliation networks defined in `[network]`
   2. Generate gravity model input data
-  3. Fit the specified ZNIB models
+  3. Fit the specified ZINB models
 
 ---
 
@@ -152,7 +152,7 @@ download_if_missing = true
 
 ---
 
-### `[gravity]` — ZNIB Gravity Model Estimation
+### `[gravity]` — ZINB Gravity Model Estimation
 
 Controls the estimation of **zero-inflated negative binomial gravity models** on co-affiliation networks.
 
@@ -168,7 +168,7 @@ When enabled, this stage:
 
 1. Creates all required co-affiliation networks (if missing)
 2. Constructs gravity model input datasets
-3. Fits ZNIB models and writes diagnostics to disk
+3. Fits ZINB models and writes diagnostics to disk
 
 ---
 
@@ -229,7 +229,7 @@ Builds all co-affiliation network variants defined in the configuration file.
 
 ---
 
-### 2. Fit ZNIB Gravity Models
+### 2. Fit ZINB Gravity Models
 
 **Script:** `create_gravity_models.py`
 **Notebook:** `notebooks/create_gravity_models.ipynb`
@@ -237,7 +237,7 @@ Builds all co-affiliation network variants defined in the configuration file.
 This script is **self-contained** and performs the following steps:
 
 1. Creates all required co-affiliation networks (if not already present)
-2. Builds ZNIB model input datasets
+2. Builds ZINB model input datasets
 3. Fits zero-inflated negative binomial gravity models
 4. Writes fitted models and diagnostics to disk
 
@@ -283,7 +283,7 @@ Any pipeline step can be executed independently:
 python scripts/create_gravity_models.py --config config/config.toml
 ```
 
-This single command is sufficient to generate networks, model inputs, and fitted ZNIB models.
+This single command is sufficient to generate networks, model inputs, and fitted ZINB models.
 
 ---
 
@@ -300,7 +300,7 @@ All CLI commands support:
 ```bash
 create-default-config
 create-network
-create-znib-gravity-model
+create-gravity-model
 create-plots
 enrich-edges
 create-top-performers-network
@@ -317,7 +317,7 @@ The Docker image `metalabvienna/co-affiliation-network` provides a fully contain
 ### Example: Fit Gravity Models Only
 
 ```bash
-docker run --rm -it   -v "$PWD/config:/app/config"   -v "$PWD/data:/app/data"   metalabvienna/co-affiliation-network:latest   create-znib-gravity-model
+docker run --rm -it   -v "$PWD/config:/app/config"   -v "$PWD/data:/app/data"   metalabvienna/co-affiliation-network:latest   create-gravity-model
 ```
 
 No prior pipeline steps are required.

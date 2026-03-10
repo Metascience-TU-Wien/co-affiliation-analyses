@@ -6,19 +6,19 @@ from __future__ import annotations
 import argparse
 
 from caa.cli.utils import add_standard_cli_arguments, parse_and_configure
-from caa.model.gravity import create_znib_gravity_models_from_config
+from caa.model.gravity import create_gravity_models_from_config
 
 
 def main() -> None:
     """
-    Build ZNIB gravity model inputs and fit all configured model variants.
+    Build ZINB gravity model inputs and fit all configured model variants.
 
     Loads parameters from the configuration file, validates paths if
-    requested, constructs ZNIB gravity model input datasets, and
+    requested, constructs ZINB gravity model input datasets, and
     performs the complete model-fitting workflow. Outputs are written
     to the configured directories.
     """
-    parser = argparse.ArgumentParser(description="Build inputs and fit ZNIB gravity models.")
+    parser = argparse.ArgumentParser(description="Build inputs and fit ZINB gravity models.")
 
     # Add shared CLI flags: --config, --validate-paths, --debug
     add_standard_cli_arguments(parser)
@@ -27,7 +27,7 @@ def main() -> None:
     args = parse_and_configure(parser)
 
     # Execute workflow
-    create_znib_gravity_models_from_config(
+    create_gravity_models_from_config(
         config_path=args.config,
         validate_paths=args.validate_paths,
         write_outputs_to_file=True,

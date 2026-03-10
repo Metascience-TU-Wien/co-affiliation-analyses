@@ -36,7 +36,7 @@ AFFILIATION_EDGE_COUNT_COLUMN = "affiliation_edge_count"
 DEFAULT_MAX_WORKERS_PARALLEL_PROCESSING: int = max((os.cpu_count() or 2) - 2, 1)
 CHUNK_SIZE_PARALLEL_PROCESSING = 400
 
-# znib columns
+# zinb columns
 TRAVEL_TIME_SEC_COLUMN = "duration_s"
 ARTICLE_COUNT_COLUMN = "article_count"
 LN_PROD_ARTICLE_COUNT_COLUMN = "ln_prod_article_count"

@@ -38,7 +38,7 @@ dev = [
 
 [project.scripts]
 create-network = "caa.cli.create_network:main"
-create-znib-gravity-model = "caa.cli.create_znib_gravity_model:main"
+create-gravity-model = "caa.cli.create_gravity_model:main"
 create-plots = "caa.cli.create_plots:main"
 create-default-config = "caa.cli.create_default_config:main"
 enrich-edges = "caa.cli.enrich_edges_with_travel_data:main"

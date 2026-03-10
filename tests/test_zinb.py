@@ -26,7 +26,7 @@ from caa.model.gravity import Gravity
 from caa.model.utils import (
     add_gravity_model_variables,
     enrich_edges_with_org_info,
-    get_znib_edges,
+    get_zinb_edges,
 )
 from caa.network.utils import create_graph_from_links
 from caa.utils.utils import filter_organization_types
@@ -61,22 +61,22 @@ def test_filter_organization_types(
     assert len(filtered_edges) == expected_length_edge_df
 
 
-def test_get_znib_edges(link_df: pd.DataFrame) -> None:
+def test_get_zinb_edges(link_df: pd.DataFrame) -> None:
     # create edges
     edge_graph = create_graph_from_links(link_gdf=link_df)
     edges = edge_graph.edge_gdf
 
     # create all possible combinations from unique from node to node ids
-    znib_edges = get_znib_edges(edge_gdf=edges)
+    zinb_edges = get_zinb_edges(edge_gdf=edges)
 
     # check all possible combinations
     nodes = edges[FROM_NODE_COLUMN].tolist() + edges[TO_NODE_COLUMN].tolist()
     pairs = list(itertools.combinations(np.unique(np.asarray(nodes)), 2))
-    assert len(znib_edges) == len(pairs)
+    assert len(zinb_edges) == len(pairs)
 
     for pair in pairs:
-        pair_subset_df = znib_edges[
-            (znib_edges[FROM_NODE_COLUMN] == pair[0]) & (znib_edges[TO_NODE_COLUMN] == pair[1])
+        pair_subset_df = zinb_edges[
+            (zinb_edges[FROM_NODE_COLUMN] == pair[0]) & (zinb_edges[TO_NODE_COLUMN] == pair[1])
         ]
         assert len(pair_subset_df) == 1
 
@@ -129,16 +129,16 @@ def test_enrich_edges_with_org_info(link_df: pd.DataFrame, route_df: pd.DataFram
     assert np.all(same_org_df.res_uni)
 
 
-def test_znib_pipline(
+def test_zinb_pipline(
     article_df: pd.DataFrame, affiliation_gdf: gpd.GeoDataFrame, route_df: pd.DataFrame
 ) -> None:
-    znib = Gravity(article_df=article_df, affiliation_gdf=affiliation_gdf)
+    zinb = Gravity(article_df=article_df, affiliation_gdf=affiliation_gdf)
 
-    model_data = znib.enrich_edges_with_org_info(route_df=route_df)
+    model_data = zinb.enrich_edges_with_org_info(route_df=route_df)
 
     # check all possible combinations
     nodes = (
-        znib.edge.edge_gdf[FROM_NODE_COLUMN].tolist() + znib.edge.edge_gdf[TO_NODE_COLUMN].tolist()
+        zinb.edge.edge_gdf[FROM_NODE_COLUMN].tolist() + zinb.edge.edge_gdf[TO_NODE_COLUMN].tolist()
     )
     pairs = list(itertools.combinations(np.unique(np.asarray(nodes)), 2))
     assert len(model_data) == len(pairs)
@@ -155,7 +155,7 @@ def test_znib_pipline(
         max_iterations=1000,
         alpha_reg=3.0,
     )
-    znib.fit_znib(config=test_config, model_type="zinb", enriched_edge_df=model_data)
+    zinb.fit_zinb(config=test_config, model_type="zinb", enriched_edge_df=model_data)
 
 
 def test_add_gravity_model_variables_basic() -> None:

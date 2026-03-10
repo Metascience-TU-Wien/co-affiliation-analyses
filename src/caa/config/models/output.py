@@ -183,21 +183,21 @@ def _write_model(model: Optional[CountModel], path: Path) -> None:
 
 
 @dataclass(frozen=True)
-class ZNIBGravityResult(NetworkResult):
+class ZINBGravityResult(NetworkResult):
     """Result of a gravity model run (extends a base network)."""
 
-    znib_data: pd.DataFrame
-    znib_intra_model: Optional[CountModel] = None
-    znib_inter_model: Optional[CountModel] = None
+    zinb_data: pd.DataFrame
+    zinb_intra_model: Optional[CountModel] = None
+    zinb_inter_model: Optional[CountModel] = None
 
     def write(self, output_paths: "OutputPaths") -> None:
         """Write base network outputs + gravity-specific outputs."""
         super().write(output_paths)
 
-        self.znib_data.to_csv(output_paths.gravity, index=False)
+        self.zinb_data.to_csv(output_paths.gravity, index=False)
 
-        _write_model(self.znib_intra_model, output_paths.intra_result)
-        _write_model(self.znib_inter_model, output_paths.inter_result)
+        _write_model(self.zinb_intra_model, output_paths.intra_result)
+        _write_model(self.zinb_inter_model, output_paths.inter_result)
 
 
 @dataclass(frozen=True)
@@ -208,11 +208,11 @@ class GravityResultDatasets:
     - `stable`:  filtered (stable) co-affiliations
     """
 
-    all: ZNIBGravityResult
-    stable: ZNIBGravityResult
+    all: ZINBGravityResult
+    stable: ZINBGravityResult
 
     @classmethod
-    def from_dict(cls, data: Dict[str, ZNIBGravityResult]) -> "GravityResultDatasets":
+    def from_dict(cls, data: Dict[str, ZINBGravityResult]) -> "GravityResultDatasets":
         return cls(
             all=data[CO_AFF_ALL_DATASET_NAME],
             stable=data[CO_AFF_STABLE_DATASET_NAME],
