@@ -329,13 +329,13 @@ No prior pipeline steps are required.
 If you use CAA in your research, please cite:
 
 ```bibtex
-@software{caa_2025_v090,
+@software{caa_2026_v0100,
   author    = {Schlager, Christoph},
   title     = {Co-Affiliation Analysis (CAA)},
   year      = {2025},
   version   = {v0.9.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.17972957},
-  url       = {https://doi.org/10.5281/zenodo.17972957}
+  doi       = {10.5281/zenodo.18958366},
+  url       = {https://zenodo.org/records/18958366}
 }
 ```
