@@ -1,3 +1,8 @@
+[v0.10.1] – 2026-03-11
+
+### Added
+- Added default `zinb` as default model type to config.
+
 [v0.10.0] – 2026-03-11
 
 ### Added
