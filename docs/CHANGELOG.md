@@ -1,3 +1,28 @@
+[v0.10.0] – 2026-03-11
+
+### Added
+- Added additional affiliation name aliases.
+- Introduced `zero_inflation_model` and `dispersion_power` parameters to `ZNIBInput`.
+- Added publication counting functionality for affiliations.
+- Added tests for publication counting and gravity model assignment.
+- Extended link test dataset with number of publications.
+
+### Changed
+- Renamed `znib` to `zinb` for consistency with standard terminology.
+- Refactored model configuration and start parameter estimation.
+- Refactored computation of start parameters.
+- Refactored affiliation counting logic.
+- Updated graph generation to use ungrouped affiliation name aliases.
+- Refactored configuration handling.
+- Updated Jupyter notebooks.
+- Updated Zenodo affiliation record ID to v2.
+- Improved barplot legend text.
+
+### Fixed
+- Fixed bug in gravity variable assignment.
+- Fixed bug in column renaming.
+
+
 [v0.9.2] – 2025‑12‑29
 ### Changed
 
