@@ -335,7 +335,7 @@ If you use CAA in your research, please cite:
   year      = {2025},
   version   = {v0.9.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.18958366},
-  url       = {https://zenodo.org/records/18958366}
+  doi       = {10.5281/zenodo.18959303},
+  url       = {https://zenodo.org/records/18959303}
 }
 ```
