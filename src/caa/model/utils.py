@@ -10,7 +10,10 @@ import numpy.typing as npt
 import pandas as pd
 import statsmodels.api as sm
 import structlog
-from statsmodels.discrete.count_model import ZeroInflatedNegativeBinomialResultsWrapper
+from statsmodels.discrete.count_model import (
+    ZeroInflatedNegativeBinomialP,
+    ZeroInflatedNegativeBinomialResultsWrapper,
+)
 from statsmodels.discrete.discrete_model import NegativeBinomialResultsWrapper
 from statsmodels.regression.linear_model import RegressionResultsWrapper
 
@@ -18,10 +21,13 @@ from caa.constants.constants import (
     AFFILIATION_EDGE_COUNT_COLUMN,
     AFFILIATION_ID_COLUMN,
     ARTICLE_COUNT_COLUMN,
+    DEFAULT_DISPERSION_POWER,
     DEFAULT_REGULARIZATION_STRENGTH,
+    DEFAULT_ZERO_INFLATION_MODEL,
     FROM_NODE_COLUMN,
     LN_DURATION_COLUMN,
     LN_PROD_ARTICLE_COUNT_COLUMN,
+    NUMBER_PUBLICATIONS_COLUMN,
     ORGANISATION_TYPE_COLUMN,
     TO_NODE_COLUMN,
     TRAVEL_TIME_SEC_COLUMN,
@@ -43,6 +49,7 @@ _HEADING_LOGIT = "Logit Model"
 _N_OBS_COLUMN = "No. Observations"
 _AIC_COLUMN = "AIC"
 _BIC_COLUMN = "BIC"
+_ALPHA_COLUMN = "alpha"
 _COLUMNS = [_COEFFICIENT_COLUMN, _STD_ERROR_COLUMN, _P_VALUE_COLUMN]
 
 
@@ -87,7 +94,7 @@ def _classify_proximity(
 
 def _apply_proximity_dummy(edge_df: pd.DataFrame) -> pd.DataFrame:
     """
-    Adds dummy variables to an edge DataFrame for a zero-inflated binomial regression (ZNIB) model,
+    Adds dummy variables to an edge DataFrame for a zero-inflated binomial regression (ZINB) model,
     encoding organisational proximity and distance.
 
     Each dummy variable represents a specific pair of organisation types:
@@ -140,7 +147,7 @@ def _apply_proximity_dummy(edge_df: pd.DataFrame) -> pd.DataFrame:
     ] = 1
 
 
-def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
+def get_zinb_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     """
     Build a dataframe of all affiliation-to-affiliation combinations enriched with organisation
     types (for both sides) and the affiliation edge count.
@@ -169,12 +176,17 @@ def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     )
 
     # build affiliation -> organisation_type mapping (from both sides)
-    edges_from = edge_gdf[[from_col, org_col, article_count_col]].rename(columns={from_col: aff_id})
-    edges_to = edge_gdf[[to_col, f"{org_col}_to", f"{article_count_col}_to"]].rename(
+    edges_from = edge_gdf[
+        [from_col, org_col, article_count_col, NUMBER_PUBLICATIONS_COLUMN]
+    ].rename(columns={from_col: aff_id})
+    edges_to = edge_gdf[
+        [to_col, f"{org_col}_to", f"{article_count_col}_to", f"{NUMBER_PUBLICATIONS_COLUMN}_to"]
+    ].rename(
         columns={
             to_col: aff_id,
             f"{org_col}_to": org_col,
             f"{article_count_col}_to": article_count_col,
+            f"{NUMBER_PUBLICATIONS_COLUMN}_to": NUMBER_PUBLICATIONS_COLUMN,
         }
     )
     affiliation_map = pd.concat([edges_from, edges_to], ignore_index=True).drop_duplicates(
@@ -182,7 +194,7 @@ def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     )
 
     # merge org types for both ends and merge the existing edge counts (if any)
-    znib_edges = (
+    zinb_edges = (
         combos.merge(affiliation_map, left_on=from_col, right_on=aff_id, how="left")
         .merge(affiliation_map, left_on=to_col, right_on=aff_id, how="left", suffixes=("", "_to"))
         .merge(edge_gdf[[from_col, to_col, count_col]], on=[from_col, to_col], how="left")
@@ -190,12 +202,12 @@ def get_znib_edges(edge_gdf: gpd.GeoDataFrame) -> pd.DataFrame:
     )
 
     # ensure counts are integers and missing counts are treated as 0
-    if count_col in znib_edges.columns:
-        znib_edges[count_col] = znib_edges[count_col].fillna(0).astype(int)
+    if count_col in zinb_edges.columns:
+        zinb_edges[count_col] = zinb_edges[count_col].fillna(0).astype(int)
     else:
-        znib_edges[count_col] = 0
+        zinb_edges[count_col] = 0
 
-    return znib_edges
+    return zinb_edges
 
 
 def _merge_routes_to_edges(edge_df: pd.DataFrame, route_df: pd.DataFrame) -> pd.DataFrame:
@@ -233,10 +245,10 @@ def enrich_edges_with_org_info(
     edge_gdf: gpd.GeoDataFrame, route_df: pd.DataFrame, org_type_list: Optional[List[str]] = None
 ) -> pd.DataFrame:
     """
-    Creates the input DataFrame for the ZNIB (Zero-Inflated Negative Binomial) model.
+    Creates the input DataFrame for the ZINB (Zero-Inflated Negative Binomial) model.
 
     This function prepares and enriches edge-level data to serve as input for
-    a ZNIB gravity model of multi-affiliation collaboration intensity.
+    a ZINB gravity model of multi-affiliation collaboration intensity.
     It performs the following steps:
 
       1. Generates all affiliation-to-affiliation edge combinations.
@@ -259,23 +271,23 @@ def enrich_edges_with_org_info(
           - merged travel-time and route information
           - proximity dummy variables indicating organisational proximity or distance
           - gravity model features (log of article count products and travel durations)
-        ready for input into a ZNIB regression model.
+        ready for input into a ZINB regression model.
     """
 
     if org_type_list is not None:
         edge_gdf = filter_organization_types(df=edge_gdf, org_types=org_type_list)
 
-    znib_edges = get_znib_edges(edge_gdf=edge_gdf)
+    zinb_edges = get_zinb_edges(edge_gdf=edge_gdf)
 
-    znib_edges = _merge_routes_to_edges(edge_df=znib_edges, route_df=route_df)
+    zinb_edges = _merge_routes_to_edges(edge_df=zinb_edges, route_df=route_df)
 
-    _apply_proximity_dummy(edge_df=znib_edges)
-    _add_gravity_model_variables(edge_df=znib_edges)
+    _apply_proximity_dummy(edge_df=zinb_edges)
+    add_gravity_model_variables(edge_df=zinb_edges)
 
-    return znib_edges
+    return zinb_edges
 
 
-def _add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
+def add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
     """
     Adds gravity model–related variables to the given edge DataFrame.
 
@@ -297,17 +309,19 @@ def _add_gravity_model_variables(edge_df: pd.DataFrame) -> None:
     count_col = AFFILIATION_EDGE_COUNT_COLUMN
     duration_col = TRAVEL_TIME_SEC_COLUMN
     ln_article_col = LN_PROD_ARTICLE_COUNT_COLUMN
-    article_count_col = ARTICLE_COUNT_COLUMN
+    article_count_col = NUMBER_PUBLICATIONS_COLUMN
     ln_dur_col = LN_DURATION_COLUMN
 
     edge_df.loc[edge_df[count_col].isnull(), count_col] = 0
     edge_df[count_col] = edge_df[count_col].astype(np.int64)
-    edge_df[ln_article_col] = np.log(edge_df[article_count_col] * edge_df[article_count_col])
+    edge_df[ln_article_col] = np.log(
+        edge_df[article_count_col] * edge_df[f"{article_count_col}_to"]
+    )
     edge_df[ln_dur_col] = np.log(edge_df[duration_col] + 1)
 
 
 @dataclass
-class ZNIBInput:
+class ZINBInput:
     """
     Container for Zero-Inflated Negative Binomial (ZINB) model input matrices
     and computed start parameters for optimization.
@@ -317,6 +331,8 @@ class ZNIBInput:
     predictors: pd.DataFrame
     inflation: pd.DataFrame
     alpha: float = DEFAULT_REGULARIZATION_STRENGTH
+    zero_inflation_model: str = DEFAULT_ZERO_INFLATION_MODEL
+    dispersion_power: int = DEFAULT_DISPERSION_POWER
     _start_parameters: npt.NDArray = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -329,36 +345,82 @@ class ZNIBInput:
         return self._start_parameters
 
     def _compute_start_params(self) -> None:
-        """Compute start parameters for ZINB: [count_coefs..., infl_coefs..., alpha_dispersion]."""
+        """
+        Compute start parameters for ZINB and align them to the exact order
+        expected by statsmodels via model.exog_names.
+        Expected structure is typically:
+          [inflate_<infl cols>..., <count cols>..., alpha or lnalpha]
+        """
         y = self.dependent.ravel()
-        X_count = self.predictors.copy()
-        X_infl = self.inflation.copy()
+        X_count = self.predictors
+        X_infl = self.inflation
 
-        # --- Inflation start: regularized logit ---
+        # --- 1) Inflation start: regularized Logit ---
         inflation_target = (y == 0).astype(int)
-        logit = sm.Logit(inflation_target, X_infl)
-        logit_res = logit.fit_regularized(alpha=self.alpha, disp=False)
-        start_infl = np.asarray(logit_res.params, dtype=float)
 
-        # --- Count start: NB GLM ---
-        nb_model = sm.GLM(y, X_count, family=sm.families.NegativeBinomial(alpha=1.0))
-        nb_res = nb_model.fit()
-        start_count = np.asarray(nb_res.params, dtype=float)
+        if self.alpha and self.alpha > 0:
+            logit_res = sm.Logit(inflation_target, X_infl).fit_regularized(
+                alpha=self.alpha, disp=False
+            )
+        else:
+            logit_res = sm.Logit(inflation_target, X_infl).fit(disp=False)
 
-        # --- Dispersion: use GLM scale as starting guess ---
-        dispersion = np.clip(float(nb_res.scale), 1e-6, 100.0)
-        start_alpha = np.array([dispersion], dtype=float)
+        infl_map = dict(zip(X_infl.columns, np.asarray(logit_res.params, dtype=float)))
 
-        # --- Concatenate full start vector ---
-        self._start_parameters = np.concatenate([start_count, start_infl, start_alpha])
+        # --- 2) Count start: NB GLM ---
+        nb_res = sm.GLM(y, X_count, family=sm.families.NegativeBinomial(alpha=1.0)).fit()
+        count_map = dict(zip(X_count.columns, np.asarray(nb_res.params, dtype=float)))
+
+        # --- 3) Dispersion start: moment-based NB2-ish heuristic ---
+        mean_y = float(np.mean(y))
+        var_y = float(np.var(y))
+        alpha0 = float(np.clip((var_y - mean_y) / (mean_y**2 + 1e-12), 1e-2, 10.0))
+
+        # --- 4) Build temp ZINB model to get the *exact* param order ---
+        model = ZeroInflatedNegativeBinomialP(
+            endog=y,
+            exog=X_count,
+            exog_infl=X_infl,
+            inflation=self.zero_inflation_model,
+            p=self.dispersion_power,
+        )
+
+        start_vec = pd.Series(index=model.exog_names, dtype=float)
+
+        for name in start_vec.index:
+            # Dispersion
+            if name == "alpha":
+                start_vec[name] = alpha0
+                continue
+            if name == "lnalpha":
+                start_vec[name] = float(np.log(alpha0))
+                continue
+
+            # Inflation params: "inflate_<col>"
+            if name.startswith("inflate_"):
+                clean = name[len("inflate_") :]  # noqa: E203
+                if clean in infl_map:
+                    start_vec[name] = infl_map[clean]
+                continue
+
+            # Count params: match X_count columns directly (incl. "const")
+            if name in count_map:
+                start_vec[name] = count_map[name]
+                continue
+
+        if start_vec.isna().any():
+            missing = start_vec.index[start_vec.isna()].tolist()
+            raise ValueError(f"Could not initialize parameters: {missing}")
+
+        self._start_parameters = start_vec.to_numpy(dtype=float)
 
 
-def prepare_znib_input(
+def prepare_zinb_input(
     df: pd.DataFrame,
     dependent_variable: str,
     predictor_variables: List[str],
     zero_inflation_vars: Union[str, List[str]],
-) -> ZNIBInput:
+) -> ZINBInput:
     """
     Prepare ZINB input matrices and wrap them in a ZNIBVars dataclass.
 
@@ -382,7 +444,7 @@ def prepare_znib_input(
     predictors = sm.add_constant(df[predictor_variables].copy(), has_constant="add")
     inflation = sm.add_constant(df[zero_inflation_vars].copy(), has_constant="add")
 
-    return ZNIBInput(dependent=dependent, predictors=predictors, inflation=inflation)
+    return ZINBInput(dependent=dependent, predictors=predictors, inflation=inflation)
 
 
 def _make_heading_row(name: str) -> pd.DataFrame:
@@ -410,7 +472,7 @@ def _add_significance_codes(result_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def model_results_to_df(
-    znib_result: Union[
+    zinb_result: Union[
         ZeroInflatedNegativeBinomialResultsWrapper,
         RegressionResultsWrapper,
         NegativeBinomialResultsWrapper,
@@ -418,13 +480,13 @@ def model_results_to_df(
 ) -> pd.DataFrame:
     """
     Converts model results to pandas DataFrame.
-    :param znib_result: The ZINB model results
+    :param zinb_result: The ZINB model results
     :return: The model results as pandas DataFrame.
     """
-    summary_df = znib_result.summary2().tables[1].round(4)
+    summary_df = zinb_result.summary2().tables[1].round(4)
     summary_df = summary_df.rename(columns=_SUMMARY_RENAME_MAP)
 
-    if isinstance(znib_result, ZeroInflatedNegativeBinomialResultsWrapper):
+    if isinstance(zinb_result, ZeroInflatedNegativeBinomialResultsWrapper):
         heading_line1 = _make_heading_row(name=_HEADING_BINOMIAL)
         heading_line2 = _make_heading_row(name=_HEADING_LOGIT)
 
@@ -449,9 +511,38 @@ def model_results_to_df(
     result_df = _add_significance_codes(result_df=result_df)
 
     first_col = result_df.columns[0]
-    result_df.loc[_N_OBS_COLUMN, first_col] = znib_result.nobs
-    result_df.loc[_AIC_COLUMN, first_col] = round(znib_result.aic, 2)
-    result_df.loc[_BIC_COLUMN, first_col] = round(znib_result.bic, 2)
+    result_df.loc[_N_OBS_COLUMN, first_col] = zinb_result.nobs
+    result_df.loc[_AIC_COLUMN, first_col] = round(zinb_result.aic, 2)
+    result_df.loc[_BIC_COLUMN, first_col] = round(zinb_result.bic, 2)
+    result_df.loc[_ALPHA_COLUMN, first_col] = round(extract_alpha(znib_result=zinb_result), 2)
 
     result_df = result_df.round(2)
     return result_df
+
+
+def extract_alpha(
+    znib_result: Union[
+        ZeroInflatedNegativeBinomialResultsWrapper,
+        RegressionResultsWrapper,
+        NegativeBinomialResultsWrapper,
+    ],
+) -> float:
+    """
+    Extract NB dispersion alpha from a statsmodels
+    ZeroInflatedNegativeBinomialResultsWrapper.
+
+    Returns alpha on the natural scale.
+    """
+    params = znib_result.params  # usually a pandas Series
+
+    # Most common: alpha is stored directly
+    if hasattr(params, "index") and "alpha" in params.index:
+        return float(params["alpha"])
+
+    # Sometimes it’s stored as lnalpha
+    if hasattr(params, "index") and "lnalpha" in params.index:
+        return float(np.exp(params["lnalpha"]))
+
+    # Fallback if params isn't indexed (rare): try last element (least safe)
+    _logger.warning("Could not find 'alpha' or 'lnalpha' in zinb_result.params")
+    return np.nan

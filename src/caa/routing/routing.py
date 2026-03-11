@@ -18,7 +18,7 @@ from caa.constants.constants import (
     NETWORK_COUNTRY,
 )
 from caa.dataframe.models.route import RouteSchema
-from caa.model.utils import get_znib_edges
+from caa.model.utils import get_zinb_edges
 from caa.network.network import AffiliationNetworkProcessor
 from caa.utils.geo_tools import add_geometry_to_edge_df, add_routes_to_edges
 from caa.utils.wrappers import parallelize_dataframe
@@ -136,5 +136,5 @@ def _get_network(article_df: pd.DataFrame, affiliation_gdf: gpd.GeoDataFrame) ->
         country_filter=NETWORK_COUNTRY,
     )
     graph = processor.get_affiliation_graph()
-    znib_edges = get_znib_edges(edge_gdf=graph.edge_gdf)
-    return znib_edges
+    zinb_edges = get_zinb_edges(edge_gdf=graph.edge_gdf)
+    return zinb_edges

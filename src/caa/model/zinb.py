@@ -1,6 +1,6 @@
 # Copyright © 2025 Christoph Schlager, TU Wien
 
-# caa/znib/model.py
+# caa/zinb/model.py
 
 import pandas as pd
 import statsmodels.api as sm
@@ -12,7 +12,7 @@ from statsmodels.discrete.count_model import (
 
 from caa.model.base import CountModel
 from caa.model.configuration import ZINBConfig
-from caa.model.utils import ZNIBInput
+from caa.model.utils import ZINBInput
 
 
 class ZINBModel(CountModel):
@@ -22,9 +22,9 @@ class ZINBModel(CountModel):
 
     def __init__(self, df: pd.DataFrame, config: ZINBConfig) -> None:
         super().__init__(df=df, config=config)
-        self.input_data: ZNIBInput = self._prepare_input()
+        self.input_data: ZINBInput = self._prepare_input()
 
-    def _prepare_input(self) -> ZNIBInput:
+    def _prepare_input(self) -> ZINBInput:
         self.df = self.df.copy()
 
         if self.config.scale_vars:
@@ -50,11 +50,13 @@ class ZINBModel(CountModel):
             has_constant="add",
         )
 
-        return ZNIBInput(
+        return ZINBInput(
             dependent=dependent,
             predictors=predictors,
             inflation=inflation,
             alpha=self.config.alpha_reg,
+            zero_inflation_model=self.config.zero_inflation_model,
+            dispersion_power=self.config.dispersion_power,
         )
 
     def fit(self) -> ZeroInflatedNegativeBinomialResultsWrapper:

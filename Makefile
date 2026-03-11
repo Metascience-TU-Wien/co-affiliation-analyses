@@ -55,7 +55,7 @@ network:
 
 ## Run the create-network CLI inside the container
 gravity:
-	$(call run_docker, create-znib-gravity-model)
+	$(call run_docker, create-gravity-model)
 
 ## Run the create-default-config CLI inside the container
 default-config:
@@ -92,7 +92,7 @@ help:
 	@echo "  make build          Build docker image"
 	@echo "  make shell          Drop into container shell"
 	@echo "  make network        Run create-network inside docker"
-	@echo "  make gravity        Run create-znib-gravity-model inside docker"
+	@echo "  make gravity        Run create-gravity-model inside docker"
 	@echo "  make network-args ARGS=\"--dry-run\""
 	@echo "  make clean          Remove generated output"
 	@echo ""

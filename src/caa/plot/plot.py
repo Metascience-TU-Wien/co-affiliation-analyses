@@ -91,9 +91,9 @@ def _build_ordered_label_handle(
 def _add_additional_org_type_legend(ax: plt.Axes) -> None:
     ax.text(
         0.6,
-        2.8,
+        2.4,
         "(R): Research Institutes    (U): Universities",
-        fontsize=14,
+        fontsize=13,
         va="bottom",
         bbox={
             "facecolor": "white",

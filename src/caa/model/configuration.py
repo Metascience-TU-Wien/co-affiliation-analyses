@@ -24,47 +24,6 @@ class ZINBConfig:
     alpha_reg: float = DEFAULT_REGULARIZATION_STRENGTH
     scale_vars: List[str] = field(default_factory=list)
 
-    def formula(self, include_inflation: bool = False) -> str:
-        """
-        Create a statsmodels-style formula string.
-
-        Parameters
-        ----------
-        include_inflation : bool
-            If True, return combined formula with inflation part
-            in the form: y ~ x1 + x2 | z1 + z2
-
-        Returns
-        -------
-        str
-            Model formula string.
-        """
-
-        predictors = " + ".join(self.predictor_vars)
-
-        base_formula = f"{self.dependent_var} ~ {predictors}"
-
-        if not include_inflation:
-            return base_formula
-
-        infl_vars = (
-            [self.inflation_var] if isinstance(self.inflation_var, str) else self.inflation_var
-        )
-
-        inflation = " + ".join(infl_vars)
-
-        return f"{base_formula} | {inflation}"
-
-
-config_same = ZINBConfig(
-    dependent_var="affiliation_edge_count",
-    predictor_vars=["ln_prod_article_count", "ln_duration", "same_org"],
-    inflation_var="ln_prod_article_count",
-    max_iterations=1000,
-    alpha_reg=3.0,
-    scale_vars=["ln_prod_article_count", "ln_duration"],
-)
-
 
 config_intra_proximity = ZINBConfig(
     dependent_var="affiliation_edge_count",
@@ -114,5 +73,4 @@ config_inter_proximity = ZINBConfig(
     inflation_var="ln_prod_article_count",
     max_iterations=1000,
     alpha_reg=3.0,
-    scale_vars=["ln_prod_article_count", "ln_duration"],
 )

@@ -13,7 +13,7 @@ from caa.config.loader import load_inputs_from_config
 from caa.config.models.input import GravityConfig, LoadedGravityInputs
 from caa.config.models.output import (
     GravityResultDatasets,
-    ZNIBGravityResult,
+    ZINBGravityResult,
     iter_year_gaps,
     write_outputs,
 )
@@ -37,20 +37,20 @@ _logger = structlog.getLogger(__name__)
 class Gravity(AffiliationNetworkProcessor):
     """
     A processor for preparing input data for, and performing modelling with, the
-    **Zero-Inflated Negative Binomial (ZNIB)** model to estimate the degree of proximity and
+    **Zero-Inflated Negative Binomial (ZINB)** model to estimate the degree of proximity and
     distance in inter-organisational collaboration.
 
     This class inherits from :class:`AffiliationNetworkProcessor` and extends its
     functionality to both construct and analyse edge-level features for modelling
     collaboration intensity between affiliations. It encapsulates the workflow
-    required to prepare, enrich, and optionally fit ZNIB models that capture
+    required to prepare, enrich, and optionally fit ZINB models that capture
     the probabilistic structure of multi-affiliation collaboration networks.
 
     Core responsibilities include:
       - Generating and enriching affiliation-to-affiliation edge data.
       - Integrating travel-time and proximity indicators between organisations.
       - Applying filtering by edge weight and organisation types.
-      - Producing a feature-rich dataset suitable for ZNIB model fitting.
+      - Producing a feature-rich dataset suitable for ZINB model fitting.
       - Supporting subsequent model estimation, diagnostics, and interpretation.
 
     Inherits from:
@@ -77,10 +77,10 @@ class Gravity(AffiliationNetworkProcessor):
     ) -> pd.DataFrame:
         """
         Creates the base edge-level DataFrame if not cached and the input DataFrame for the
-        ZNIB (Zero-Inflated Negative Binomial) model.
+        ZINB (Zero-Inflated Negative Binomial) model.
 
         This function prepares and enriches edge-level data to serve as input for
-        a ZNIB gravity model of multi-affiliation collaboration intensity.
+        a ZINB gravity model of multi-affiliation collaboration intensity.
         It performs the following steps:
 
           1. Generates all affiliation-to-affiliation edge combinations.
@@ -104,7 +104,7 @@ class Gravity(AffiliationNetworkProcessor):
               - merged travel-time and route information
               - proximity dummy variables indicating organisational proximity or distance
               - gravity model features (log of article count products and travel durations)
-            ready for input into a ZNIB regression model.
+            ready for input into a ZINB regression model.
         """
 
         self._enrich_edges_with_org_info(
@@ -126,7 +126,7 @@ class Gravity(AffiliationNetworkProcessor):
         )
 
     @get_execution_time
-    def fit_znib(
+    def fit_zinb(
         self, config: ZINBConfig, model_type: str, enriched_edge_df: Optional[pd.DataFrame] = None
     ) -> CountModel:
         """
@@ -145,7 +145,7 @@ class Gravity(AffiliationNetworkProcessor):
         :param enriched_edge_df:
             The enriched edge dataframe.
         :return:
-            The fitted ZNIB model.
+            The fitted ZINB model.
         """
 
         if enriched_edge_df is not None:
@@ -164,7 +164,7 @@ def get_gravity_model_for_year_gaps(
     gravity_cfg: GravityConfig,
 ) -> GravityResultDatasets:
     """
-    Build ZNIB gravity model input for each configured year-gap variant.
+    Build ZINB gravity model input for each configured year-gap variant.
 
     Generates results for:
       • the complete co-affiliation dataset ("all"), and
@@ -187,60 +187,60 @@ def get_gravity_model_for_year_gaps(
                 • link_gdf: the GeoDataFrame of computed affiliation links
     """
 
-    znib = Gravity(
+    zinb = Gravity(
         article_df=article_df, affiliation_gdf=affiliation_gdf, country_filter=NETWORK_COUNTRY
     )
 
-    gravity_results: Dict[str, ZNIBGravityResult] = {}
+    gravity_results: Dict[str, ZINBGravityResult] = {}
     for yg in iter_year_gaps(gravity_cfg.year_gap_stable_links):
 
-        znib.min_year_gap = yg.gap
+        zinb.min_year_gap = yg.gap
         _logger.info("processing.year_gap", gap=yg.gap, suffix=yg.suffix)
-        model_data = znib.enrich_edges_with_org_info(
+        model_data = zinb.enrich_edges_with_org_info(
             route_df=routes_df,
             org_type_list=ORG_TYPE_FILTER_LIST,
         )
 
-        znib_intra_model = None
-        znib_inter_model = None
+        zinb_intra_model = None
+        zinb_inter_model = None
         if gravity_cfg.fit_models:
             _logger.info(
-                "fit intra organisational znib gravity model", gap=yg.gap, suffix=yg.suffix
+                "fit intra organisational zinb gravity model", gap=yg.gap, suffix=yg.suffix
             )
-            znib_intra_model = znib.fit_znib(
+            zinb_intra_model = zinb.fit_zinb(
                 config=config_intra_proximity, model_type=gravity_cfg.model_type
             )
-            _logger.info(znib_intra_model.summary)
+            _logger.info(zinb_intra_model.summary)
 
             _logger.info(
-                "fit inter organisational znib gravity model", gap=yg.gap, suffix=yg.suffix
+                "fit inter organisational zinb gravity model", gap=yg.gap, suffix=yg.suffix
             )
-            znib_inter_model = znib.fit_znib(
+            zinb_inter_model = zinb.fit_zinb(
                 config=config_inter_proximity, model_type=gravity_cfg.model_type
             )
-            _logger.info(znib_inter_model.summary)
+            _logger.info(zinb_inter_model.summary)
 
-        gravity_results[yg.suffix] = ZNIBGravityResult(
+        gravity_results[yg.suffix] = ZINBGravityResult(
             suffix=yg.suffix,
-            graph=znib.edge,
-            link_gdf=znib.link,
-            znib_data=model_data,
-            znib_intra_model=znib_intra_model,
-            znib_inter_model=znib_inter_model,
-            vos_org_type_colors=znib.vos_org_type_colors,
+            graph=zinb.edge,
+            link_gdf=zinb.link,
+            zinb_data=model_data,
+            zinb_intra_model=zinb_intra_model,
+            zinb_inter_model=zinb_inter_model,
+            vos_org_type_colors=zinb.vos_org_type_colors,
         )
 
     gravity_datasets = GravityResultDatasets.from_dict(data=gravity_results)
     return gravity_datasets
 
 
-def create_znib_gravity_models_from_config(
+def create_gravity_models_from_config(
     config_path: Path,
     validate_paths: bool = False,
     write_outputs_to_file: bool = False,
 ) -> GravityResultDatasets:
     """
-    Build ZNIB gravity model inputs for each configured year-gap variant and fits models if
+    Build ZINB gravity model inputs for each configured year-gap variant and fits models if
     specified in the configuration file.
 
     This function loads all required data from the given configuration file,
@@ -251,8 +251,6 @@ def create_znib_gravity_models_from_config(
     :param config_path:
         Path to the configuration file specifying input data sources,
         processing parameters, and output paths.
-    :param debug:
-        Enable verbose logging for debugging or development purposes.
     :param validate_paths:
         Validate the existence of all required input and output paths
         before running the pipeline.
@@ -260,7 +258,7 @@ def create_znib_gravity_models_from_config(
         If True, write the generated gravity-model artifacts to disk.
         If False, results are produced but not persisted.
     :Yields:
-        ZNIBGravityResult:
+        ZINBGravityResult:
             For each year-gap variant, an object containing:
                 • suffix: the variant name ("all", "stable", ...)
                 • data: the prepared gravity-model inputs

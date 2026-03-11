@@ -77,6 +77,8 @@ def get_link_test_df() -> pd.DataFrame:
             "from_affiliation_idx": [0, 0, 0, 0],
             "to_affiliation_idx": [1, 1, 1, 1],
             "affiliation_count": [2, 2, 2, 2],
+            "n_pub": [8, 2, 8, 8],
+            "n_pub_to": [2, 55, 6, 7],
             "preferred_name": ["Univ_8", "Univ_8", "Resi_10", "Resi_10"],
             "preferred_name_to": ["Univ_9", "Univ_9", "Resi_11", "Resi_1"],
             "cover_date": ["2013-05-01", "2015-05-01", "2020-05-01", "2023-05-01"],

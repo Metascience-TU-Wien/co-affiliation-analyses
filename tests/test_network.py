@@ -1,17 +1,21 @@
 # Copyright © 2025 Christoph Schlager, TU Wien
 
 import math
-from typing import List
+from typing import Dict, List
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pytest
 
 from caa.constants.constants import (
     AFFILIATION_EDGE_COUNT_COLUMN,
+    AFFILIATION_ID_COLUMN,
     ARTICLE_AUTHOR_ID_COLUMN,
     ARTICLE_COUNT_COLUMN,
+    EID_COLUMN,
     FROM_NODE_COLUMN,
+    NUMBER_PUBLICATIONS_COLUMN,
 )
 from caa.network.network import (
     AffiliationNetworkProcessor,
@@ -20,6 +24,7 @@ from caa.network.network import (
 from caa.network.utils import (
     create_affiliation_links,
     create_graph_from_links,
+    merge_affiliation_publication_counts,
     retain_affiliation_links_with_min_year_gap,
 )
 from caa.utils.utils import get_affiliation_id_map, get_articles_per_author
@@ -158,3 +163,119 @@ def test_affiliation_network_processor(
             assert edge_df[AFFILIATION_EDGE_COUNT_COLUMN].min() >= min_weight
         else:
             assert math.isnan(edge_df[AFFILIATION_EDGE_COUNT_COLUMN].min())
+
+
+@pytest.mark.parametrize(
+    "case_name, unique_per_doi, author_article_df, expected_counts",
+    [
+        (
+            "basic_unique",
+            True,
+            pd.DataFrame(
+                {
+                    "doi": ["Doi1", "Doi1", "Doi2", "Doi3", "Doi4", "Doi4"],
+                    "eid": ["Eid1", "Eid1", "Eid2", "Eid3", "Eid4", "Eid4"],
+                    "author_ids": [
+                        "Author1",
+                        "AuthorX",
+                        "Author1",
+                        "Author2",
+                        "Author1",
+                        "Author3",
+                    ],
+                    "author_afids": ["[8, 9]", [8], "[8, 9]", "[10, 11]", "[10, 11]", [8]],
+                }
+            ),
+            {8: 3, 9: 2, 10: 2, 11: 2},
+        ),
+        (
+            "basic_full",
+            False,
+            pd.DataFrame(
+                {
+                    "doi": ["Doi1", "Doi1", "Doi2", "Doi3", "Doi4", "Doi4"],
+                    "eid": ["Eid1", "Eid1", "Eid2", "Eid3", "Eid4", "Eid4"],
+                    "author_ids": [
+                        "Author1",
+                        "AuthorX",
+                        "Author1",
+                        "Author2",
+                        "Author1",
+                        "Author3",
+                    ],
+                    "author_afids": ["[8, 9]", [8], "[8, 9]", "[10, 11]", "[10, 11]", [8]],
+                }
+            ),
+            {8: 4, 9: 2, 10: 2, 11: 2},
+        ),
+        (
+            "mixed_types_and_missing_unique",
+            True,
+            pd.DataFrame(
+                {
+                    "doi": ["Doi1", "Doi1", "Doi2", "Doi2", "Doi3"],
+                    "eid": ["Eid1", "Eid1", "Eid2", "Eid2", "Eid3"],
+                    "author_ids": ["A1", "A2", "A3", "A4", "A5"],
+                    # Mixed types + missing + empty
+                    "author_afids": ["[8, 9]", "8", np.nan, "[]", [10, 11]],
+                }
+            ),
+            # Doi1 -> {8,9}; Doi2 -> {8} (one author has "8", the other empty); Doi3 -> {10,11}
+            {8: 1, 9: 1, 10: 1, 11: 1},
+        ),
+        (
+            "duplicate_afids_within_row_full",
+            False,
+            pd.DataFrame(
+                {
+                    "doi": ["Doi1"],
+                    "eid": ["Eid1"],
+                    "author_ids": ["A1"],
+                    # duplicates within a single author row
+                    "author_afids": ["[8, 8, 9]"],
+                }
+            ),
+            # full counting allows duplicates -> 8 twice, 9 once
+            {8: 2, 9: 1},
+        ),
+    ],
+)
+def test_merge_affiliation_publication_counts_cases(
+    case_name: str,
+    unique_per_doi: bool,
+    author_article_df: pd.DataFrame,
+    expected_counts: Dict[int, int],
+) -> None:
+    affiliation_df = pd.DataFrame(
+        {
+            "affiliation_id": [1, 2, 3, 4, 5, 8, 9, 10, 11],
+            "preferred_name": [
+                "Aff1",
+                "Aff2",
+                "Aff3",
+                "Aff4",
+                "Aff5",
+                "Aff6",
+                "Aff7",
+                "Aff8",
+                "Aff9",
+            ],
+        }
+    )
+
+    result = merge_affiliation_publication_counts(
+        affiliation_gdf=affiliation_df,
+        article_author_df=author_article_df,
+        unique_article_id_col=EID_COLUMN,
+        unique_per_article_id=unique_per_doi,
+    )
+
+    assert len(result) == len(affiliation_df)
+    assert NUMBER_PUBLICATIONS_COLUMN in result.columns
+
+    got = result.set_index(AFFILIATION_ID_COLUMN)[NUMBER_PUBLICATIONS_COLUMN]
+
+    # Check expected counts (only those you specify)
+    for afid, exp in expected_counts.items():
+        n_pub = got.loc[afid]
+        assert n_pub == exp
