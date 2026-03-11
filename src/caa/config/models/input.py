@@ -19,7 +19,7 @@ from caa.dataframe.models.article import read_articles
 from caa.dataframe.models.route import read_routes
 
 _ZENODO_ARTICLE_RECORD_ID = "17952177"
-_ZENODO_AFFILIATION_RECORD_ID = "18082675"
+_ZENODO_AFFILIATION_RECORD_ID = "18940071"
 _ZENODO_ROUTES_RECORD_ID = "18082558"
 _ZENODO_IMPACT_RECORD_ID = "-9999"
 
