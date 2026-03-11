@@ -23,6 +23,7 @@ DEFAULT_YEAR_GAP_STABLE = 2
 # gravity
 DEFAULT_ROUTES_FILE = Path("data/valhalla/enriched_edges_2013-01-01_2022-12-31.parquet")
 DEFAULT_FIT_MODELS = True
+DEFAULT_MODEL_TYPE = "zinb"
 
 # plot
 DEFAULT_IMPACT_FILE = Path("data/impact/impact_2013-01-01_2022-12-31.csv")
@@ -43,6 +44,7 @@ class NetworkDefaults:
 class GravityDefaults:
     routes_file_path: Path = DEFAULT_ROUTES_FILE
     fit_models: bool = DEFAULT_FIT_MODELS
+    model_type: str = DEFAULT_MODEL_TYPE
 
 
 @dataclass(frozen=True)
