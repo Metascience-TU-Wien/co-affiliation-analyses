@@ -165,6 +165,31 @@ def test_affiliation_network_processor(
             assert math.isnan(edge_df[AFFILIATION_EDGE_COUNT_COLUMN].min())
 
 
+def test_affiliation_network_processor_four_affiliations(
+    article_df_four_affiliations: pd.DataFrame,
+    affiliation_gdf: gpd.GeoDataFrame,
+) -> None:
+    processor = AffiliationNetworkProcessor(
+        article_df=article_df_four_affiliations, affiliation_gdf=affiliation_gdf
+    )
+    links = processor.get_affiliation_links()
+    assert len(links) == 12
+    assert links.from_node.tolist() == [8, 8, 8, 9, 9, 10] + [8, 8, 8, 9, 9, 10]
+    assert links.to_node.tolist() == [9, 10, 11, 10, 11, 11] + [9, 10, 11, 10, 11, 11]
+
+    edges = processor.get_affiliation_graph().edge_gdf
+    assert len(edges) == 6
+
+    assert edges.from_node.tolist() == [8, 8, 8, 9, 9, 10]
+    assert edges.to_node.tolist() == [9, 10, 11, 10, 11, 11]
+
+    links = processor.get_affiliation_links(min_year_gap=2)
+    assert len(links) == 0
+
+    edges = processor.get_affiliation_graph().edge_gdf
+    assert len(edges) == 0
+
+
 @pytest.mark.parametrize(
     "case_name, unique_per_doi, author_article_df, expected_counts",
     [

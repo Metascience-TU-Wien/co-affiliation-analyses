@@ -18,6 +18,18 @@ def get_article_test_df() -> pd.DataFrame:
     )
 
 
+def get_article_test_df_four_affiliations() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "doi": ["Doi1", "Doi2"],
+            "eid": ["Eid1", "Eid2"],
+            "cover_date": ["2013-05-01", "2022-10-09"],
+            "author_ids": ["Author1", "Author2"],
+            "author_afids": ["8-11-10-9", "8-11-10-9"],
+        }
+    )
+
+
 def get_affiliation_test_df() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(
         {
@@ -118,6 +130,11 @@ def get_impact_country_test_df() -> pd.DataFrame:
 @pytest.fixture(name="article_df")
 def fixture_article_df() -> pd.DataFrame:
     return get_article_test_df()
+
+
+@pytest.fixture(name="article_df_four_affiliations")
+def fixture_article_df_four_affiliations() -> pd.DataFrame:
+    return get_article_test_df_four_affiliations()
 
 
 @pytest.fixture(name="affiliation_gdf")
