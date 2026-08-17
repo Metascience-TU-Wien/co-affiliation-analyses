@@ -1,10 +1,19 @@
 # Co-Affiliation Analysis (CAA)
 
-**Co-Affiliation Analysis (CAA)** is a Python package for analysing **institutional pairing effects induced by authors holding multiple institutional affiliations simultaneously**.
+*Co-Affiliation Analysis (CAA)** is a Python package for analysing **institutional pairing effects induced by authors holding multiple institutional affiliations simultaneously**.
 
 Rather than modelling collaboration or co-authorship, CAA focuses explicitly on **concurrent multi-affiliation at the author level** and the resulting **co-affiliation structures between institutions**. These structures arise when a single author lists more than one affiliation on the same publication.
 
 CAA provides a **reproducible, configuration-driven, dependency-aware analysis pipeline** to identify, quantify, and model these co-affiliation patterns, enabling systematic investigation of **institutional co-affiliation structures and their structural properties** within the research ecosystem.
+
+## Associated Publication
+
+This software accompanies the following research article:
+
+Schlager, C. et al. (2026). *Institutional cooperations in Austrian research: An analysis of co-affiliation networks*. **Quantitative Science Studies**.  
+https://doi.org/10.1162/QSS.a.486
+
+The analyses presented in the paper were conducted using the CAA pipeline provided in this repository.
 
 ---
 
@@ -329,13 +338,13 @@ No prior pipeline steps are required.
 If you use CAA in your research, please cite:
 
 ```bibtex
-@software{caa_2026_v0100,
+@software{schlager_2026_caa,
   author    = {Schlager, Christoph},
   title     = {Co-Affiliation Analysis (CAA)},
-  year      = {2025},
-  version   = {v0.9.0},
+  year      = {2026},
+  version   = {v1.0.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.18959303},
-  url       = {https://zenodo.org/records/18959303}
+  doi       = {10.5281/zenodo.21975121},
+  url       = {https://doi.org/10.5281/zenodo.21975121}
 }
 ```
