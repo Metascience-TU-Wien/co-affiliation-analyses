@@ -1,3 +1,11 @@
+[v1.0.0] – 2026-08-17
+
+### Changed
+- Migrated the project repository from GitLab to GitHub.
+
+### Release
+- First stable release corresponding to the final published version of the associated paper.
+
 [v0.10.1] – 2026-03-11
 
 ### Added
